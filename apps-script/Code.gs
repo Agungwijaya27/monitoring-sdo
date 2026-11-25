@@ -159,6 +159,27 @@ function getSheet_() {
   return sh;
 }
 
+/**
+ * PEMERIKSAAN SEBELUM DEPLOY (hanya membaca, tidak mengubah apa pun).
+ * Di editor Apps Script: pilih fungsi "cekStruktur" di menu atas -> Run -> lihat hasilnya di "Execution log".
+ * Jika muncul peringatan kolom 'id' tidak ada, JANGAN deploy dulu.
+ */
+function cekStruktur() {
+  const sh = getSheet_();
+  const lastCol = Math.max(sh.getLastColumn(), 1);
+  const headers = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  const missing = FIELDS.filter(function (f) { return headers.indexOf(f) < 0; });
+  const lines = [
+    "Sheet: " + sh.getName(),
+    "Jumlah baris data (di luar header): " + Math.max(sh.getLastRow() - 1, 0),
+    "Header baris 1: " + headers.join(" | "),
+    headers.indexOf("id") < 0 ? "!! KOLOM 'id' TIDAK ADA - JANGAN DEPLOY DULU" : "Kolom id: ada",
+    missing.length ? "Kolom yang akan ditambahkan otomatis: " + missing.join(", ") : "Semua kolom sudah ada"
+  ];
+  Logger.log(lines.join("\n"));
+  return lines.join("\n");
+}
+
 function toText_(v) {
   return v == null ? "" : String(v);
 }
