@@ -1,8 +1,8 @@
 // Form edit/tambah project: deteksi kolom yang berubah, validasi, cek bentrok, simpan dan hapus.
 
-import { BARS, FIELDS, MONTH_FIELDS, FIELD_LABELS, NAME_KEY } from "./config.js";
-import { $, isBlank, monthToNum, normalizeMonth, nowStr, safeStorageGet, safeStorageSet } from "./util.js";
-import { state, normalizeProject, ALL_POSSIBLE_MONTHS } from "./state.js";
+import { BARS, FIELDS, MONTH_FIELDS, FIELD_LABELS } from "./config.js";
+import { $, isBlank, monthToNum, normalizeMonth, nowStr } from "./util.js";
+import { state, normalizeProject, ALL_POSSIBLE_MONTHS, canEdit, canDelete } from "./state.js";
 import { fetchServer, pull, applyOp, enqueueWrite } from "./api.js";
 import { renderAll } from "./render.js";
 import { toast } from "./ui.js";
@@ -88,24 +88,27 @@ function showModal() {
   $("editModal").classList.remove("hidden");
   $("editModal").classList.add("flex");
   modal.open = true;
-  $("edit_updatedBy").value = safeStorageGet(NAME_KEY) || "";
+  const u = state.session && state.session.user;
+  $("edit_asUser").textContent = u ? `${u.nama} (${u.email})` : "-";
   showModalAlert(null);
   updateModalIndicators();
   setTimeout(() => fieldInput("name").focus(), 50);
 }
 
 export function openEditModal(id) {
+  if (!canEdit()) return;
   const p = state.projects.find(x => x.id === id);
   if (!p) return;
   Object.assign(modal, { id, isNew: false, base: { ...p }, saving: false, deletedRemotely: false });
   $("modalTitle").textContent = "Edit Project: " + (p.name || "(Tanpa nama)");
-  $("btnDelete").classList.remove("hidden");
+  $("btnDelete").classList.toggle("hidden", !canDelete());
   $("lastUpdatedInfo").textContent = p.updatedAt ? `Terakhir diubah ${p.updatedAt}${p.updatedBy ? " oleh " + p.updatedBy : ""}.` : "";
   fillForm(p);
   showModal();
 }
 
 export function openAddProjectModal() {
+  if (!canEdit()) return;
   const id = "proj_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
   const draft = normalizeProject({
     id, name: "Project Baru", panel: "left", status: "On Track", score: "-", waBadge: "-",
@@ -193,19 +196,10 @@ function setSaving(on) {
 
 export async function saveModal() {
   if (modal.saving || !modal.open) return;
+  if (!canEdit()) { showModalAlert("Peran akun Anda tidak boleh mengubah data.", "err"); return; }
   const values = readForm();
   const errors = validateForm(values);
   if (errors.length) { showModalAlert("Periksa kembali isian: " + errors.join(" "), "err"); return; }
-
-  const editorName = $("edit_updatedBy").value.trim();
-  if (!editorName) {
-    showModalAlert("Isi dulu kolom \"Nama Anda\" supaya tim tahu siapa yang mengubah.", "err");
-    $("edit_updatedBy").classList.add("field-invalid");
-    $("edit_updatedBy").focus();
-    return;
-  }
-  $("edit_updatedBy").classList.remove("field-invalid");
-  safeStorageSet(NAME_KEY, editorName);
 
   const changed = modal.isNew ? FIELDS.slice() : dirtyFields();
   if (!changed.length && !modal.deletedRemotely) { hideModal(); return; }
@@ -233,9 +227,12 @@ export async function saveModal() {
     // 2) Kirim HANYA kolom yang berubah (project baru / terhapus: kirim lengkap)
     const changes = {};
     (cur ? changed : FIELDS).forEach(f => { changes[f] = values[f]; });
-    changes.updatedBy = editorName;
-    changes.updatedAt = nowStr();
-    const op = { action: "upsert", id: modal.id, changes, project: cur ? null : { id: modal.id, ...values } };
+    // Server mengisi nama pengubah dan waktu dari akun yang login; di layar kita tampilkan dulu perkiraannya.
+    const u = state.session.user;
+    const op = {
+      action: "upsert", id: modal.id, serverChanges: changes, project: cur ? null : { id: modal.id, ...values },
+      changes: { ...changes, updatedBy: u.nama, updatedAt: nowStr() }
+    };
 
     // Tampilkan langsung di layar, lalu simpan ke server
     state.projects = applyOp(state.projects, op);
@@ -254,7 +251,7 @@ export async function saveModal() {
 }
 
 export async function deleteCurrentProject() {
-  if (modal.isNew || modal.saving) return;
+  if (modal.isNew || modal.saving || !canDelete()) return;
   const p = state.projects.find(x => x.id === modal.id) || modal.base;
   if (!confirm(`Hapus project "${p.name}" dari Web & Google Sheets?`)) return;
   const op = { action: "delete", id: modal.id };

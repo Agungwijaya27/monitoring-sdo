@@ -1,29 +1,21 @@
 /**
- * Backend Google Apps Script untuk Dashboard Monitoring Progress Project SDO (versi 2).
+ * Backend Google Apps Script untuk Dashboard Monitoring Progress Project SDO (versi 3: dengan login).
  *
- * Perbedaan dengan versi lama:
- *  - Web TIDAK lagi mengirim seluruh daftar project ("saveAll"). Web hanya mengirim
- *    kolom yang diubah untuk SATU project ("upsert") atau perintah hapus ("delete").
- *  - Setiap penulisan dikunci dengan LockService, jadi dua orang yang menyimpan
- *    bersamaan tidak saling menimpa.
- *  - Semua sel disimpan sebagai teks biasa, supaya "12/26" tidak berubah jadi tanggal
- *    dan "100%" tidak berubah jadi 1.
+ * File yang harus ada di proyek Apps Script: Code.gs (file ini) dan Auth.gs. Billing.gs menyusul.
+ * Langkah pemasangan lengkap: apps-script/PANDUAN-PASANG.md
  *
- * CARA PASANG (URL web TIDAK berubah):
- *  1. Buka Google Sheets SDO -> Extensions -> Apps Script.
- *  2. BACKUP dulu: salin isi Code.gs lama ke tempat aman (dan buat salinan Sheet: File -> Make a copy).
- *  3. Ganti seluruh isi Code.gs dengan file ini, klik Save.
- *  4. Jika data project tidak ada di sheet pertama, isi SHEET_NAME di bawah dengan nama tab-nya.
- *  5. Deploy -> Manage deployments -> pilih deployment yang sekarang -> ikon pensil (Edit)
- *     -> Version: "New version" -> Deploy.
- *     (JANGAN pilih "New deployment", karena akan menghasilkan URL baru.)
- *  6. Buka web dashboard, tekan Ctrl+F5. Selesai.
+ * Perbedaan dengan versi 2:
+ *  - SEMUA permintaan, termasuk membaca data, wajib login (token) dan lolos pengecekan peran.
+ *    Membuka alamat /exec di browser hanya menampilkan status, tanpa data.
+ *  - Nama pengubah ("updatedBy") dan waktu diisi OLEH SERVER dari akun yang login, bukan dari kiriman browser.
+ *  - Hanya kolom yang dikenal (FIELDS) yang bisa ditulis, dengan batas panjang per sel.
+ *  - Penulisan tetap dikunci (LockService) dan disimpan per kolom, semua sel sebagai teks.
  *
- * Syarat: baris 1 sheet berisi nama kolom persis seperti FIELDS di bawah (id, panel, name, ...).
+ * Syarat: baris 1 tab berisi nama kolom persis seperti FIELDS di bawah (id, panel, name, ...).
  * Kolom yang belum ada akan ditambahkan otomatis di sebelah kanan.
  */
 
-const SHEET_NAME = ""; // kosong = sheet pertama
+const SHEET_NAME = ""; // kosong = sheet pertama. Untuk spreadsheet "All Data": isi dengan "Dashboard Project"
 
 const FIELDS = [
   "id", "panel", "name", "status", "score", "waBadge",
@@ -34,68 +26,136 @@ const FIELDS = [
   "updatedBy", "updatedAt"
 ];
 
-const API_VERSION = 2;
+// Papan kanban aktivitas PM disimpan di tab terpisah; tab dibuat otomatis saat kartu pertama disimpan.
+const TASKS_SHEET_NAME = "Aktivitas PM";
+const TASK_FIELDS = [
+  "id", "title", "description", "projectId", "assignee", "status", "priority", "due", "order",
+  "createdBy", "createdAt", "updatedBy", "updatedAt"
+];
+const TASK_STATUSES = ["todo", "doing", "waiting", "done"];
+const TASK_PRIORITIES = ["low", "medium", "high"];
 
+const API_VERSION = 3;
+const MAX_CELL_CHARS = 2000;
+const TIME_ZONE = "Asia/Jakarta";
+
+// aksi yang mengubah data: dijalankan satu per satu dengan kunci
+const LOCKED_ACTIONS = {
+  upsert: true, "delete": true, task_upsert: true, task_delete: true,
+  ganti_password: true, users_create: true, users_update: true, users_reset: true
+};
+
+/** Alamat /exec dibuka di browser: hanya status, TANPA data. */
 function doGet() {
-  try {
-    const sh = getSheet_();
-    const headers = getHeaders_(sh, false);
-    return json_({ status: "ok", version: API_VERSION, projects: readProjects_(sh, headers) });
-  } catch (err) {
-    return json_({ status: "error", version: API_VERSION, message: String(err && err.message || err), projects: [] });
-  }
+  return json_({ status: "ok", version: API_VERSION, auth: "required" });
 }
 
 function doPost(e) {
-  const lock = LockService.getScriptLock();
+  let lock = null;
+  let locked = false;
   try {
-    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
-    lock.waitLock(30000);
-
-    const sh = getSheet_();
-    const headers = getHeaders_(sh, true);
-
-    if (body.action === "upsert") {
-      upsert_(sh, headers, body);
-    } else if (body.action === "delete") {
-      delete_(sh, headers, body);
-    } else if (body.action === "saveAll") {
-      // Ditolak dengan sengaja: saveAll dari tab browser lama akan menimpa perubahan orang lain.
-      throw new Error("Versi web lama terdeteksi. Silakan refresh halaman (Ctrl+F5) lalu ulangi perubahan.");
-    } else {
-      throw new Error("Aksi tidak dikenal: " + body.action);
+    let body;
+    try {
+      body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    } catch (parseErr) {
+      throw authError_("invalid", "Permintaan tidak valid.");
     }
+    const action = String(body.action || "");
+    if (action === "login") return json_(login_(body));
 
-    SpreadsheetApp.flush();
-    return json_({ status: "ok", version: API_VERSION, projects: readProjects_(sh, headers) });
+    const sess = requireSession_(body.token, action);
+    if (LOCKED_ACTIONS[action]) {
+      lock = LockService.getScriptLock();
+      lock.waitLock(30000);
+      locked = true;
+    }
+    return json_(handleAction_(action, body, sess));
   } catch (err) {
-    return json_({ status: "error", version: API_VERSION, message: String(err && err.message || err) });
+    return json_({ status: "error", version: API_VERSION, code: (err && err.code) || "server", message: String((err && err.message) || err) });
   } finally {
-    try { lock.releaseLock(); } catch (ignore) {}
+    if (locked) { try { lock.releaseLock(); } catch (ignore) {} }
+  }
+}
+
+function handleAction_(action, body, sess) {
+  switch (action) {
+    case "me": return actionMe_(sess);
+    case "logout": return actionLogout_(sess);
+    case "ganti_password": return actionChangePassword_(body, sess);
+    case "users_list": return actionUsersList_();
+    case "users_create": return actionUsersCreate_(body);
+    case "users_update": return actionUsersUpdate_(body, sess);
+    case "users_reset": return actionUsersReset_(body);
+    case "list": {
+      const sh = getSheet_();
+      return { status: "ok", version: API_VERSION, projects: readProjects_(sh, getHeaders_(sh, false)) };
+    }
+    case "board": {
+      // satu panggilan untuk papan kanban: project (untuk pilihan dan nama), aktivitas, dan daftar akun aktif (PIC)
+      const sh = getSheet_();
+      return {
+        status: "ok", version: API_VERSION, projects: readProjects_(sh, getHeaders_(sh, false)),
+        tasks: readTasks_(), directory: directory_()
+      };
+    }
+    case "task_upsert": {
+      taskUpsert_(body, sess.user);
+      SpreadsheetApp.flush();
+      return { status: "ok", version: API_VERSION, tasks: readTasks_() };
+    }
+    case "task_delete": {
+      taskDelete_(body, sess.user);
+      SpreadsheetApp.flush();
+      return { status: "ok", version: API_VERSION, tasks: readTasks_() };
+    }
+    case "upsert":
+    case "delete": {
+      const sh = getSheet_();
+      const headers = getHeaders_(sh, true);
+      if (action === "upsert") upsert_(sh, headers, body, sess.user); else delete_(sh, headers, body);
+      SpreadsheetApp.flush();
+      return { status: "ok", version: API_VERSION, projects: readProjects_(sh, headers) };
+    }
+    default:
+      throw authError_("invalid", "Aksi tidak dikenal.");
   }
 }
 
 // ---------------------------------------------------------------------------
 
-function upsert_(sh, headers, body) {
+/** Hanya kolom yang dikenal, tanpa id/updatedBy/updatedAt (diisi server), dengan batas panjang. */
+function sanitizeFields_(obj) {
+  const out = {};
+  Object.keys(obj || {}).forEach(function (k) {
+    if (FIELDS.indexOf(k) < 0 || k === "id" || k === "updatedBy" || k === "updatedAt") return;
+    out[k] = toText_(obj[k]).slice(0, MAX_CELL_CHARS);
+  });
+  return out;
+}
+
+function nowLocal_() {
+  return Utilities.formatDate(new Date(), TIME_ZONE, "dd/MM/yyyy, HH.mm.ss");
+}
+
+function upsert_(sh, headers, body, user) {
   const id = String(body.id || "").trim();
-  if (!id) throw new Error("id project kosong");
-  const changes = body.changes || {};
+  if (!id || id.length > 100) throw authError_("invalid", "id project kosong atau tidak valid");
+  const changes = sanitizeFields_(body.changes);
+  const meta = { updatedBy: user.nama || user.email, updatedAt: nowLocal_() };
   const rowNum = findRow_(sh, headers, id);
 
   if (rowNum > 0) {
     // Update hanya kolom yang dikirim
     const range = sh.getRange(rowNum, 1, 1, headers.length);
     const row = range.getDisplayValues()[0];
-    Object.keys(changes).forEach(function (k) {
-      if (k === "id") return;
+    Object.keys(Object.assign({}, changes, meta)).forEach(function (k) {
       const col = headers.indexOf(k);
-      if (col >= 0) row[col] = toText_(changes[k]);
+      if (col >= 0) row[col] = toText_(k in meta ? meta[k] : changes[k]);
     });
     range.setNumberFormat("@").setValues([row]);
   } else {
     // Project baru
-    const full = Object.assign({}, body.project || {}, changes, { id: id });
+    const full = Object.assign({}, sanitizeFields_(body.project), changes, meta, { id: id });
     const row = headers.map(function (h) { return h ? toText_(full[h]) : ""; });
     const target = sh.getRange(sh.getLastRow() + 1, 1, 1, headers.length);
     target.setNumberFormat("@").setValues([row]);
@@ -104,7 +164,7 @@ function upsert_(sh, headers, body) {
 
 function delete_(sh, headers, body) {
   const id = String(body.id || "").trim();
-  if (!id) throw new Error("id project kosong");
+  if (!id) throw authError_("invalid", "id project kosong");
   const rowNum = findRow_(sh, headers, id);
   if (rowNum > 0) sh.deleteRow(rowNum);
 }
@@ -134,16 +194,20 @@ function readProjects_(sh, headers) {
 }
 
 function getHeaders_(sh, createMissing) {
+  return getHeadersFor_(sh, FIELDS, createMissing);
+}
+
+function getHeadersFor_(sh, fields, createMissing) {
   const lastCol = Math.max(sh.getLastColumn(), 1);
   let headers = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
   if (headers.every(function (h) { return !h; })) headers = [];
 
   if (headers.length && headers.indexOf("id") < 0) {
-    throw new Error("Baris 1 sheet '" + sh.getName() + "' tidak punya kolom 'id'. Periksa SHEET_NAME / nama kolom di Code.gs.");
+    throw new Error("Baris 1 tab '" + sh.getName() + "' tidak punya kolom 'id'. Periksa SHEET_NAME / nama kolom di Code.gs.");
   }
 
   if (createMissing) {
-    const missing = FIELDS.filter(function (f) { return headers.indexOf(f) < 0; });
+    const missing = fields.filter(function (f) { return headers.indexOf(f) < 0; });
     if (missing.length) {
       sh.getRange(1, headers.length + 1, 1, missing.length).setValues([missing]);
       headers = headers.concat(missing);
@@ -152,10 +216,129 @@ function getHeaders_(sh, createMissing) {
   return headers;
 }
 
+// ---------------------------------------------------------------------------
+// Papan kanban aktivitas PM
+
+/** Akun aktif untuk pilihan penanggung jawab (PIC). Hanya email dan nama; tidak ada peran atau data akun lain. */
+function directory_() {
+  return allUsers_().filter(function (u) { return u.aktif; })
+    .map(function (u) { return { email: u.email, nama: u.nama }; })
+    .sort(function (a, b) { return String(a.nama).toLowerCase() < String(b.nama).toLowerCase() ? -1 : 1; });
+}
+
+function readTasks_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TASKS_SHEET_NAME);
+  if (!sh) return [];
+  return readProjects_(sh, getHeadersFor_(sh, TASK_FIELDS, false));
+}
+
+function validDate_(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + "T00:00:00Z");
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+/** Memvalidasi kolom aktivitas yang dikirim. Hanya kolom yang ada di input yang diperiksa dan dikembalikan. */
+function sanitizeTask_(input, isNew) {
+  const c = input || {};
+  const out = {};
+  if ("title" in c || isNew) {
+    const t = toText_(c.title).trim();
+    if (!t) throw authError_("invalid", "Judul aktivitas wajib diisi.");
+    out.title = t.slice(0, 200);
+  }
+  if ("description" in c) out.description = toText_(c.description).slice(0, MAX_CELL_CHARS);
+  if ("projectId" in c) {
+    const p = toText_(c.projectId).trim();
+    if (p.length > 100) throw authError_("invalid", "id project terlalu panjang.");
+    out.projectId = p;
+  }
+  if ("assignee" in c) {
+    const a = normEmail_(c.assignee);
+    if (a) {
+      const u = getUser_(a);
+      if (!u || !u.aktif) throw authError_("invalid", "Penanggung jawab tidak dikenal atau sudah nonaktif.");
+    }
+    out.assignee = a;
+  }
+  if ("status" in c) {
+    if (TASK_STATUSES.indexOf(c.status) < 0) throw authError_("invalid", "Status tidak valid.");
+    out.status = c.status;
+  }
+  if ("priority" in c) {
+    if (TASK_PRIORITIES.indexOf(c.priority) < 0) throw authError_("invalid", "Prioritas tidak valid.");
+    out.priority = c.priority;
+  }
+  if ("due" in c) {
+    const d = toText_(c.due).trim();
+    if (d && !validDate_(d)) throw authError_("invalid", "Tenggat harus berbentuk tanggal yang valid (YYYY-MM-DD).");
+    out.due = d;
+  }
+  if ("order" in c) {
+    const n = Number(c.order);
+    if (!isFinite(n) || Math.abs(n) > 1e12) throw authError_("invalid", "Urutan tidak valid.");
+    out.order = String(n);
+  }
+  return out;
+}
+
+function taskUpsert_(body, user) {
+  const id = String(body.id || "").trim();
+  if (!/^t_[A-Za-z0-9_-]{4,60}$/.test(id)) throw authError_("invalid", "id aktivitas tidak valid.");
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(TASKS_SHEET_NAME) || ss.insertSheet(TASKS_SHEET_NAME);
+  const headers = getHeadersFor_(sh, TASK_FIELDS, true);
+  const rowNum = findRow_(sh, headers, id);
+  const isNew = rowNum < 0;
+  const changes = sanitizeTask_(body.changes, isNew);
+  const meta = { updatedBy: user.nama || user.email, updatedAt: nowLocal_() };
+
+  if (isNew) {
+    changes.status = changes.status || "todo";
+    changes.priority = changes.priority || "medium";
+    if (changes.order === undefined) {
+      // letakkan di dasar kolom tujuan
+      const max = readProjects_(sh, headers).filter(function (r) { return r.status === changes.status; })
+        .reduce(function (m, r) { return Math.max(m, Number(r.order) || 0); }, 0);
+      changes.order = String(max + 1000);
+    }
+    const full = Object.assign({ description: "", projectId: "", assignee: "", due: "" }, changes, meta,
+      { id: id, createdBy: user.email, createdAt: nowLocal_() });
+    const row = headers.map(function (h) { return h ? toText_(full[h]) : ""; });
+    sh.getRange(sh.getLastRow() + 1, 1, 1, headers.length).setNumberFormat("@").setValues([row]);
+    return;
+  }
+
+  const range = sh.getRange(rowNum, 1, 1, headers.length);
+  const row = range.getDisplayValues()[0];
+  const merged = Object.assign({}, changes, meta);
+  Object.keys(merged).forEach(function (k) {
+    const col = headers.indexOf(k);
+    if (col >= 0) row[col] = toText_(merged[k]);
+  });
+  range.setNumberFormat("@").setValues([row]);
+}
+
+function taskDelete_(body, user) {
+  const id = String(body.id || "").trim();
+  if (!id) throw authError_("invalid", "id aktivitas kosong.");
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TASKS_SHEET_NAME);
+  if (!sh) return;
+  const headers = getHeadersFor_(sh, TASK_FIELDS, false);
+  const rowNum = findRow_(sh, headers, id);
+  if (rowNum < 0) return;
+  const row = sh.getRange(rowNum, 1, 1, headers.length).getDisplayValues()[0];
+  const creator = normEmail_(row[headers.indexOf("createdBy")]);
+  if (user.role !== "admin" && creator !== user.email) {
+    throw authError_("forbidden", "Hanya pembuat aktivitas atau admin yang boleh menghapusnya.");
+  }
+  sh.deleteRow(rowNum);
+}
+
 function getSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = SHEET_NAME ? ss.getSheetByName(SHEET_NAME) : ss.getSheets()[0];
-  if (!sh) throw new Error("Sheet '" + SHEET_NAME + "' tidak ditemukan");
+  if (!sh) throw new Error("Tab '" + SHEET_NAME + "' tidak ditemukan");
   return sh;
 }
 
@@ -168,14 +351,19 @@ function cekStruktur() {
   const sh = getSheet_();
   const lastCol = Math.max(sh.getLastColumn(), 1);
   const headers = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  const empty = headers.every(function (h) { return !h; });
   const missing = FIELDS.filter(function (f) { return headers.indexOf(f) < 0; });
   const lines = [
-    "Sheet: " + sh.getName(),
-    "Jumlah baris data (di luar header): " + Math.max(sh.getLastRow() - 1, 0),
-    "Header baris 1: " + headers.join(" | "),
-    headers.indexOf("id") < 0 ? "!! KOLOM 'id' TIDAK ADA - JANGAN DEPLOY DULU" : "Kolom id: ada",
-    missing.length ? "Kolom yang akan ditambahkan otomatis: " + missing.join(", ") : "Semua kolom sudah ada"
+    "Tab: " + sh.getName(),
+    "Jumlah baris data (di luar header): " + Math.max(sh.getLastRow() - 1, 0)
   ];
+  if (empty) {
+    lines.push("Tab masih KOSONG: aman. Baris header dibuat otomatis saat data pertama disimpan.");
+  } else {
+    lines.push("Header baris 1: " + headers.join(" | "));
+    lines.push(headers.indexOf("id") < 0 ? "!! KOLOM 'id' TIDAK ADA - JANGAN DEPLOY DULU" : "Kolom id: ada");
+    lines.push(missing.length ? "Kolom yang akan ditambahkan otomatis: " + missing.join(", ") : "Semua kolom sudah ada");
+  }
   Logger.log(lines.join("\n"));
   return lines.join("\n");
 }

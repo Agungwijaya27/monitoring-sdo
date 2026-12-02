@@ -3,22 +3,70 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rancangan Visualisasi Monitoring Progress Project - SDO</title>
+  <title>PRISMA | PMO Monitoring System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css">
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
-<body class="p-3 md:p-6 text-slate-800">
+<body class="text-slate-800">
+
+  <!-- SIDEBAR (NO EXPORT) -->
+  <aside id="sidebar" class="no-export fixed inset-y-0 left-0 z-40 flex flex-col bg-white border-r border-slate-200" aria-label="Menu utama">
+    <div class="flex items-center justify-center px-3 pt-4 pb-3 border-b border-slate-100">
+      <div class="sb-full text-center">
+        <img src="assets/logo-steradian.webp" alt="Steradian Data Optima" width="241" height="260" class="h-20 w-auto mx-auto select-none" draggable="false">
+        <div class="mt-2 text-xl font-extrabold tracking-widest" style="color:var(--brand-navy)">PRISMA</div>
+        <div class="mt-0.5 text-[10px] font-semibold text-slate-500">PMO Monitoring System</div>
+      </div>
+      <img src="assets/logo-steradian-mark.webp" alt="Steradian" width="142" height="143" class="sb-mark h-9 w-auto select-none" draggable="false">
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 py-3 space-y-1">
+      <div class="sb-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Menu</div>
+      <button type="button" class="nav-item active" data-nav="dashboard" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 14.25v2.25m3-4.5v4.5m3-6.75v6.75m3-9v9M6 20.25h12A2.25 2.25 0 0 0 20.25 18V6A2.25 2.25 0 0 0 18 3.75H6A2.25 2.25 0 0 0 3.75 6v12A2.25 2.25 0 0 0 6 20.25Z"/></svg><span class="sb-label">Dashboard Monitoring</span></button>
+      <button type="button" class="nav-item" data-nav="kanban"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125Z"/></svg><span class="sb-label">Aktivitas PM</span></button>
+      <button id="btnUsers" type="button" class="nav-item hidden" data-nav="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg><span class="sb-label">Kelola Pengguna</span></button>
+
+      <div class="sb-soon pt-4">
+        <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Segera hadir</div>
+        <div class="nav-item disabled" title="Belum tersedia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25"/></svg><span class="sb-label">Kendala Laptop</span><span class="pill-soon sb-label">Segera</span></div>
+        <div class="nav-item disabled" title="Belum tersedia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg><span class="sb-label">Jadwal PKWT</span><span class="pill-soon sb-label">Segera</span></div>
+        <div class="nav-item disabled" title="Belum tersedia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg><span class="sb-label">Data Tim</span><span class="pill-soon sb-label">Segera</span></div>
+      </div>
+    </nav>
+
+    <div class="border-t border-slate-100 p-3 space-y-1">
+      <button id="btnCollapse" type="button" class="nav-item" title="Lipat atau buka menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5"/></svg><span class="sb-label">Lipat menu</span></button>
+      <div id="userCard" class="flex items-center gap-2.5 px-1 py-2">
+        <div id="userAvatar" class="w-9 h-9 rounded-full text-white font-bold text-sm flex items-center justify-center shrink-0" style="background: var(--brand-navy)">?</div>
+        <div class="sb-label min-w-0">
+          <div id="userLabel" class="truncate text-sm font-bold text-slate-800"></div>
+          <div id="userEmail" class="truncate text-[11px] text-slate-500"></div>
+          <span id="userRole" class="role-pill"></span>
+        </div>
+      </div>
+      <button id="btnPw" type="button" class="nav-item" title="Ganti kata sandi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1 1 21.75 8.25Z"/></svg><span class="sb-label">Ganti Kata Sandi</span></button>
+      <button id="btnLogout" type="button" class="nav-item nav-danger" title="Keluar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l-3 3m0 0 3 3m-3-3h12.75"/></svg><span class="sb-label">Keluar</span></button>
+    </div>
+  </aside>
+  <div id="sidebarOverlay" class="no-export fixed inset-0 z-30 bg-slate-900/40 hidden"></div>
+
+  <div id="mainArea" class="min-h-screen">
+  <div class="p-3 md:p-6">
+  <div id="envBanner"></div>
+
+  <section id="viewDashboard">
 
   <!-- TOP CONTROL BAR (NO EXPORT) -->
   <div id="toolbar" class="no-export max-w-[1720px] mx-auto mb-4 bg-white border border-slate-200 rounded-xl shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-lg bg-blue-700 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">SDO</div>
+      <button id="btnSidebar" data-open-sidebar type="button" class="lg:hidden shrink-0 p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" aria-label="Buka menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="w-5 h-5"><path d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg></button>
       <div>
         <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="font-bold text-slate-900 text-sm md:text-base">Dashboard Monitoring Progress Project</h1>
+          <h1 class="font-bold text-slate-900 text-sm md:text-base">PRISMA · Monitoring Project</h1>
           <span id="syncStatusBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300">
             ⏳ Menghubungkan ke Google Sheets...
           </span>
@@ -49,6 +97,10 @@
         🔄 Refresh
       </button>
 
+      <button id="btnLayout" type="button" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg transition" title="Pilih panel ditumpuk (1 kolom, timeline lebih lebar) atau berdampingan (2 kolom)">
+        ▤ 1 kolom
+      </button>
+
       <button id="btnAdd" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
         ➕ Tambah Project
       </button>
@@ -67,12 +119,12 @@
   </div>
 
   <!-- EXPORT AREA -->
-  <div id="captureArea" class="max-w-[1720px] mx-auto grid grid-cols-1 xl:grid-cols-2 gap-6">
+  <div id="captureArea" class="max-w-[1720px] mx-auto">
 
     <!-- PANEL KIRI -->
     <div id="leftPanelCard" class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 relative overflow-x-auto">
       <div class="flex items-start justify-between gap-2 mb-4 pb-2 border-b border-slate-100">
-        <h2 class="text-base md:text-lg font-extrabold text-slate-900 tracking-tight">Rancangan Visualisasi Monitoring Progress Project</h2>
+        <h2 class="text-base md:text-lg font-extrabold text-slate-900 tracking-tight">PRISMA · Monitoring Project</h2>
         <div class="text-[10px] leading-tight space-y-0.5 text-slate-600 shrink-0 bg-slate-50 px-2.5 py-1.5 rounded border border-slate-200">
           <div class="font-bold text-slate-700 mb-0.5">Note:</div>
           <div class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> <b>On Track</b> &rarr; Target tercapai</div>
@@ -92,7 +144,7 @@
     <!-- PANEL KANAN -->
     <div id="rightPanelCard" class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 relative overflow-x-auto">
       <div class="flex items-start justify-between gap-2 mb-4 pb-2 border-b border-slate-100">
-        <h2 class="text-base md:text-lg font-extrabold text-slate-900 tracking-tight">Rancangan Visualisasi Monitoring Progress Project</h2>
+        <h2 class="text-base md:text-lg font-extrabold text-slate-900 tracking-tight">PRISMA · Monitoring Project</h2>
         <div class="flex items-start gap-2 shrink-0">
           <div class="text-[10px] leading-tight space-y-0.5 text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded border border-slate-200">
             <div class="font-bold text-slate-700 mb-0.5">Note:</div>
@@ -114,6 +166,40 @@
       <div id="rightProjectsContainer" class="space-y-4"></div>
     </div>
 
+  </div>
+
+  </section>
+
+  <!-- TAMPILAN KANBAN: AKTIVITAS PROJECT PM -->
+  <section id="viewKanban" class="hidden max-w-[1720px] mx-auto">
+    <div class="no-export bg-white border border-slate-200 rounded-xl shadow-sm p-3.5 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button data-open-sidebar type="button" class="lg:hidden shrink-0 p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" aria-label="Buka menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="w-5 h-5"><path d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg></button>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="font-bold text-slate-900 text-sm md:text-base">Aktivitas Project PM</h1>
+              <span id="boardBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300">⏳ Memuat papan...</span>
+            </div>
+            <p id="kbHint" class="text-xs text-slate-500">Aktivitas dipisahkan per project. Klik kartu untuk melihat detailnya.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="kbSearch" type="search" placeholder="Cari aktivitas..." class="text-xs border border-slate-300 rounded-lg px-3 py-2 w-44 bg-white">
+          <select id="kbProject" class="text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white max-w-[11rem]"><option value="">Semua project</option></select>
+          <select id="kbAssignee" class="text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white max-w-[11rem]"><option value="">Semua PIC</option></select>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg cursor-pointer select-none">
+            <input type="checkbox" id="kbMine" class="rounded text-blue-600"><span>Milik saya</span>
+          </label>
+          <button id="kbRefresh" type="button" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg transition">🔄 Refresh</button>
+          <button id="kbAdd" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-lg transition">➕ Tambah Aktivitas</button>
+        </div>
+      </div>
+    </div>
+    <div id="kbBoard" class="space-y-5"></div>
+  </section>
+
+  </div>
   </div>
 
   <datalist id="monthsDatalist"></datalist>
@@ -169,8 +255,8 @@
             <input type="text" data-field="waBadge" placeholder="Contoh: SIK 6 Done / Sirkular" class="w-full border border-slate-300 rounded-lg px-3 py-2">
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Nama Anda (pengubah)</label>
-            <input type="text" id="edit_updatedBy" placeholder="Misal: Mutya / Agung" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+            <label class="block font-semibold text-slate-700 mb-1">Perubahan tercatat atas nama</label>
+            <div id="edit_asUser" class="w-full border border-slate-200 bg-slate-50 text-slate-700 rounded-lg px-3 py-2">-</div>
           </div>
         </div>
 
@@ -192,6 +278,142 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- FORM AKTIVITAS (KANBAN) -->
+  <div id="taskModal" class="no-export fixed inset-0 bg-slate-900/40 hidden items-center justify-center z-[55] p-4">
+    <form id="taskForm" autocomplete="off" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="taskModalTitle" class="font-bold text-base">Aktivitas</h3>
+        <button type="button" id="taskClose" class="text-slate-300 hover:text-white text-2xl leading-none px-2" title="Tutup (Esc)">&times;</button>
+      </div>
+      <div class="p-5 space-y-3 max-h-[78vh] overflow-y-auto text-xs">
+        <div id="taskAlert" class="hidden p-3 rounded-lg border border-red-300 bg-red-50 text-red-800 font-semibold"></div>
+        <div>
+          <label for="tk_title" class="block font-semibold text-slate-700 mb-1">Judul aktivitas</label>
+          <input id="tk_title" type="text" maxlength="200" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label for="tk_desc" class="block font-semibold text-slate-700 mb-1">Catatan</label>
+          <textarea id="tk_desc" rows="3" maxlength="2000" class="w-full border border-slate-300 rounded-lg px-3 py-2"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="tk_project" class="block font-semibold text-slate-700 mb-1">Project</label>
+            <select id="tk_project" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+          </div>
+          <div>
+            <label for="tk_assignee" class="block font-semibold text-slate-700 mb-1">PIC (PM)</label>
+            <select id="tk_assignee" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"></select>
+          </div>
+          <div>
+            <label for="tk_status" class="block font-semibold text-slate-700 mb-1">Status</label>
+            <select id="tk_status" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+              <option value="todo">Rencana</option><option value="doing">Dikerjakan</option>
+              <option value="waiting">Menunggu</option><option value="done">Selesai</option>
+            </select>
+          </div>
+          <div>
+            <label for="tk_priority" class="block font-semibold text-slate-700 mb-1">Prioritas</label>
+            <select id="tk_priority" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+              <option value="high">Tinggi</option><option value="medium">Sedang</option><option value="low">Rendah</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label for="tk_due" class="block font-semibold text-slate-700 mb-1">Tenggat</label>
+            <input id="tk_due" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+          </div>
+        </div>
+        <p id="taskMeta" class="text-[11px] text-slate-500"></p>
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-200">
+          <button type="button" id="taskDelete" class="hidden text-red-600 hover:bg-red-50 px-3 py-2 rounded-lg font-semibold">🗑️ Hapus</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="taskCancel" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Tutup</button>
+            <button type="submit" id="taskSave" class="px-5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold shadow-sm disabled:opacity-60">💾 Simpan</button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="loginOverlay" class="no-export fixed inset-0 z-[80] bg-slate-100 hidden items-center justify-center p-4">
+    <form id="loginForm" class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 space-y-4">
+      <div class="text-center">
+        <img src="assets/logo-steradian.webp" alt="Steradian Data Optima" width="241" height="260" class="h-24 w-auto mx-auto select-none" draggable="false">
+        <h1 class="mt-3 text-2xl font-extrabold tracking-widest" style="color:var(--brand-navy)">PRISMA</h1>
+        <div class="mt-1 text-sm font-semibold text-slate-600">PMO Monitoring System</div>
+        <div class="mt-1 text-xs text-slate-500">Steradian Data Optima</div>
+      </div>
+      <div id="loginError" class="hidden p-3 rounded-lg border border-red-300 bg-red-50 text-red-800 text-xs font-semibold"></div>
+      <div>
+        <label for="loginEmail" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+        <input id="loginEmail" type="email" autocomplete="username" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label for="loginPassword" class="block text-xs font-semibold text-slate-700 mb-1">Kata sandi</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      </div>
+      <button id="btnLogin" type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-lg py-2.5 text-sm shadow-sm disabled:opacity-60 disabled:cursor-wait">Masuk</button>
+      <p id="loginHint" class="hidden text-[11px] leading-relaxed text-sky-900 bg-sky-50 border border-sky-200 rounded-lg p-2.5"></p>
+      <p class="text-[11px] text-slate-400">Belum punya akun atau lupa kata sandi? Hubungi admin.</p>
+    </form>
+  </div>
+
+  <!-- GANTI KATA SANDI -->
+  <div id="pwOverlay" class="no-export fixed inset-0 z-[70] bg-slate-900/50 hidden items-center justify-center p-4">
+    <form id="pwForm" class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 space-y-3">
+      <div class="font-bold text-slate-900" id="pwTitle">Ganti kata sandi</div>
+      <p id="pwNote" class="text-xs text-slate-600"></p>
+      <div id="pwError" class="hidden p-3 rounded-lg border border-red-300 bg-red-50 text-red-800 text-xs font-semibold"></div>
+      <div>
+        <label for="pwCurrent" class="block text-xs font-semibold text-slate-700 mb-1">Kata sandi saat ini</label>
+        <input id="pwCurrent" type="password" autocomplete="current-password" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label for="pwNext" class="block text-xs font-semibold text-slate-700 mb-1">Kata sandi baru</label>
+        <input id="pwNext" type="password" autocomplete="new-password" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+        <p class="text-[11px] text-slate-500 mt-1">Minimal 10 karakter, memuat huruf dan angka, dan tidak memuat nama email Anda.</p>
+      </div>
+      <div>
+        <label for="pwConfirm" class="block text-xs font-semibold text-slate-700 mb-1">Ulangi kata sandi baru</label>
+        <input id="pwConfirm" type="password" autocomplete="new-password" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="pwCancel" type="button" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Batal</button>
+        <button id="pwLogoutForced" type="button" class="hidden px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Keluar</button>
+        <button id="btnPwSave" type="submit" class="px-5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold disabled:opacity-60">Simpan</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- KELOLA PENGGUNA (admin) -->
+  <div id="usersModal" class="no-export fixed inset-0 z-[65] bg-slate-900/40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[88vh] overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <div class="font-bold">Kelola Pengguna</div>
+          <div class="text-[11px] text-slate-300">Peran: viewer = hanya melihat · editor = melihat dan mengubah · admin = semua termasuk hapus dan kelola pengguna</div>
+        </div>
+        <button id="usersClose" type="button" class="text-slate-300 hover:text-white text-2xl leading-none px-2" title="Tutup">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto text-xs">
+        <div id="usersNotice" class="hidden p-3 rounded-lg border text-xs font-semibold"></div>
+        <div id="usersTempBox" class="hidden p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900">
+          <div class="font-bold mb-1">Kata sandi sementara untuk <span id="tempFor"></span></div>
+          <div class="flex items-center gap-2"><code id="tempValue" class="px-2 py-1 bg-white border border-amber-300 rounded font-mono text-sm select-all"></code><button id="tempCopy" type="button" class="px-2.5 py-1 rounded bg-amber-600 text-white font-semibold">Salin</button></div>
+          <div class="mt-1.5">Catat dan berikan ke yang bersangkutan sekarang: <b>kata sandi ini tidak akan ditampilkan lagi</b>. Yang bersangkutan wajib menggantinya saat masuk pertama kali.</div>
+        </div>
+        <form id="userAddForm" class="grid grid-cols-1 md:grid-cols-5 gap-2 items-end p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="md:col-span-2"><label class="block font-semibold text-slate-700 mb-0.5" for="uaEmail">Email</label><input id="uaEmail" type="email" required class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"></div>
+          <div><label class="block font-semibold text-slate-700 mb-0.5" for="uaNama">Nama</label><input id="uaNama" type="text" maxlength="80" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"></div>
+          <div><label class="block font-semibold text-slate-700 mb-0.5" for="uaRole">Peran</label>
+            <select id="uaRole" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"><option value="viewer">viewer</option><option value="editor">editor</option><option value="admin">admin</option></select></div>
+          <button type="submit" class="px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold">➕ Tambah</button>
+        </form>
+        <div id="usersTable" class="overflow-x-auto"></div>
+      </div>
     </div>
   </div>
 

@@ -39,3 +39,66 @@ body { font-family: 'Inter', sans-serif; background: #f1f5f9; }
 @media print {
   .no-export { display: none !important; }
 }
+
+/* ---------------------------------------------------------------- kerangka aplikasi: sidebar */
+:root { --brand-red: #d80028; --brand-navy: #303868; --sb-w: 16rem; --sb-w-c: 4.5rem; }
+
+#sidebar { width: var(--sb-w); transition: width .18s ease, transform .2s ease; }
+.sb-mark { display: none; }
+
+.nav-item {
+  display: flex; align-items: center; gap: .75rem; width: 100%;
+  padding: .55rem .75rem; border-radius: .6rem; border-left: 3px solid transparent;
+  font-size: .8125rem; font-weight: 600; color: #475569; text-align: left;
+  transition: background .12s, color .12s;
+}
+.nav-item.hidden { display: none; }
+#btnCollapse { display: none; }                         /* melipat hanya berlaku di desktop */
+@media (min-width: 1024px) { #btnCollapse { display: flex; } }
+.nav-item svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+.nav-item:hover:not(.disabled) { background: #f1f5f9; color: #0f172a; }
+.nav-item.active { background: #eef0f8; color: var(--brand-navy); border-left-color: var(--brand-red); }
+.nav-item.disabled { opacity: .55; cursor: default; }
+.nav-danger:hover:not(.disabled) { background: #fef2f2; color: #b91c1c; }
+.pill-soon { margin-left: auto; font-size: .6rem; font-weight: 700; padding: .05rem .4rem; border-radius: 999px; background: #e2e8f0; color: #475569; }
+.role-pill {
+  display: inline-block; margin-top: 2px; font-size: .625rem; font-weight: 700; padding: 0 .45rem;
+  border-radius: 999px; background: #eef0f8; color: var(--brand-navy); text-transform: uppercase; letter-spacing: .04em;
+}
+
+/* dua kolom panel hanya bila lebarnya cukup (memperhitungkan lebar sidebar) */
+#captureArea { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+@media (min-width: 1536px) { #captureArea { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1352px) { body.sidebar-collapsed #captureArea { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+body.layout-single #captureArea { grid-template-columns: minmax(0, 1fr) !important; }
+
+@media (min-width: 1024px) {
+  #mainArea { margin-left: var(--sb-w); transition: margin-left .18s ease; }
+  body.sidebar-collapsed #sidebar { width: var(--sb-w-c); }
+  body.sidebar-collapsed #mainArea { margin-left: var(--sb-w-c); }
+  body.sidebar-collapsed .sb-label, body.sidebar-collapsed .sb-full, body.sidebar-collapsed .sb-soon { display: none; }
+  body.sidebar-collapsed .sb-mark { display: block; }
+  body.sidebar-collapsed .nav-item { justify-content: center; padding-left: 0; padding-right: 0; border-left-width: 0; }
+  body.sidebar-collapsed .nav-item.active { box-shadow: inset 3px 0 0 var(--brand-red); }
+  body.sidebar-collapsed #btnCollapse svg { transform: rotate(180deg); }
+  body.sidebar-collapsed #userCard { justify-content: center; }
+}
+
+/* HP dan tablet: sidebar menjadi panel geser */
+@media (max-width: 1023px) {
+  #sidebar { transform: translateX(-100%); }
+  body.sidebar-open #sidebar { transform: none; box-shadow: 0 10px 40px rgba(15, 23, 42, .3); }
+  body.sidebar-open #sidebarOverlay { display: block; }
+}
+
+/* ---------------------------------------------------------------- kanban */
+.kb-chip {
+  display: inline-block; font-size: .625rem; font-weight: 600; padding: .05rem .45rem;
+  border-radius: .35rem; border-width: 1px; border-style: solid;
+}
+.kb-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kb-card { transition: box-shadow .12s, transform .12s; }
+.kb-card:hover { box-shadow: 0 4px 12px rgba(15, 23, 42, .12); }
+.kb-col.kb-over { background: #dbeafe; border-color: #93c5fd; }
+.kb-placeholder { height: 3rem; border-radius: .5rem; border: 2px dashed #60a5fa; background: rgba(147, 197, 253, .25); }
+@media (max-width: 767px) { .kb-card { touch-action: manipulation; } }

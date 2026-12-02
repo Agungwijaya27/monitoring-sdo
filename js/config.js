@@ -1,11 +1,22 @@
 // Konfigurasi dan definisi kolom dashboard Monitoring Project.
 // Modul baru (Kendala Laptop, PKWT, dst.) sebaiknya punya file konfigurasi sendiri di folder js/modules/.
 
-export const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzRO3zELvuu7mvFHJN-mQDJj8QyEFphpOcl5t3Xq5aKOp_bSIs-fAWehxFg7EAuptv5/exec";
-export const POLL_INTERVAL_MS = 5000;
-export const CACHE_KEY = "sdo_projects_cache_v8";
-export const NAME_KEY = "sdo_editor_name";
+// URL backend Apps Script yang dipakai versi live. Ganti nilai ini saat backend pindah ke spreadsheet lain
+// (lihat apps-script/PANDUAN-PASANG.md).
+export const LIVE_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzRO3zELvuu7mvFHJN-mQDJj8QyEFphpOcl5t3Xq5aKOp_bSIs-fAWehxFg7EAuptv5/exec";
+
+// Di komputer sendiri (localhost) aplikasi memakai server uji tools/dev-server.js, jadi menyimpan TIDAK menyentuh
+// Google Sheets asli. Tambahkan ?live=1 pada alamat untuk sengaja terhubung ke backend asli, atau ?api=URL untuk backend lain.
+const params = new URLSearchParams(location.search);
+const isLocalHost = ["localhost", "127.0.0.1"].includes(location.hostname);
+export const APPS_SCRIPT_URL = params.get("api") || (isLocalHost && params.get("live") !== "1" ? "/api" : LIVE_APPS_SCRIPT_URL);
+export const BACKEND_MODE = APPS_SCRIPT_URL === "/api" ? "mock" : (isLocalHost ? "live-from-local" : "live");
+// Setiap sinkronisasi memanggil Apps Script (ada kuota harian), jadi jangan terlalu rapat.
+export const POLL_INTERVAL_MS = 20000;
+export const SESSION_KEY = "sdo_session";          // sessionStorage: hilang saat tab ditutup
 export const MAX_MONTH_KEY = "sdo_max_month";
+// Kunci lama yang berisi salinan data di browser; dihapus karena data kini hanya boleh ada setelah login.
+export const LEGACY_STORAGE_KEYS = ["sdo_projects_cache_v8", "sdo_projects_v7", "sdo_editor_name"];
 
 // Empat bar pada timeline setiap project
 export const BARS = [

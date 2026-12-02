@@ -2,7 +2,7 @@
 
 import { BARS } from "./config.js";
 import { $, escapeHtml, generateMonthsRange, isBlank, monthToNum, normalizeMonth, safeStorageSet } from "./util.js";
-import { state, ALL_POSSIBLE_MONTHS } from "./state.js";
+import { state, ALL_POSSIBLE_MONTHS, canEdit } from "./state.js";
 import { MAX_MONTH_KEY } from "./config.js";
 
 function ensureTimelineCoversAllProjects() {
@@ -90,7 +90,7 @@ function renderProjectRow(p, showWaBadge, flash) {
   const tip = p.updatedAt ? `Terakhir diubah: ${p.updatedAt}${p.updatedBy ? " oleh " + p.updatedBy : ""}` : "Klik untuk edit";
 
   return `
-    <div data-project-id="${escapeHtml(p.id)}" title="${escapeHtml(tip)}" class="${flash ? "row-flash " : ""}group grid grid-cols-[150px_1fr] gap-2 items-start p-2 rounded-xl hover:bg-blue-50/50 cursor-pointer transition border border-transparent hover:border-blue-200">
+    <div data-project-id="${escapeHtml(p.id)}" title="${escapeHtml(tip)}" class="${flash ? "row-flash " : ""}group grid grid-cols-[150px_1fr] gap-2 items-start p-2 rounded-xl hover:bg-blue-50/50 ${canEdit() ? "cursor-pointer" : "cursor-default"} transition border border-transparent hover:border-blue-200">
       <div class="pr-2 space-y-1">
         <div class="font-extrabold text-xs text-slate-900 group-hover:text-blue-700 leading-snug">${escapeHtml(p.name || "(Tanpa nama)")}</div>
         ${statusBadgeHTML(p.status)}

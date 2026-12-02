@@ -1,10 +1,13 @@
 // Titik masuk: menyambungkan modul, event, dan memulai sinkronisasi.
 
-import { POLL_INTERVAL_MS } from "./config.js";
+import { POLL_INTERVAL_MS, BACKEND_MODE } from "./config.js";
 import { $ } from "./util.js";
-import { state, hooks } from "./state.js";
+import { state, hooks, canEdit } from "./state.js";
 import { pull } from "./api.js";
-import { setBadge } from "./ui.js";
+import { setBadge, toast } from "./ui.js";
+import { initAuth } from "./auth.js";
+import { initLayout, getView } from "./layout.js";
+import { initKanban, pullBoard } from "./kanban.js";
 import { renderAll, updateMaxTimelineMonth } from "./render.js";
 import {
   buildBarSections, openEditModal, openAddProjectModal, requestCloseModal, saveModal,
@@ -23,7 +26,9 @@ Object.defineProperty(window, "projects", { get: () => state.projects });
 
 function onProjectClick(e) {
   const row = e.target.closest("[data-project-id]");
-  if (row) openEditModal(row.getAttribute("data-project-id"));
+  if (!row) return;
+  if (!canEdit()) { toast("Akun Anda hanya dapat melihat. Minta peran editor ke admin untuk mengubah data.", "warn"); return; }
+  openEditModal(row.getAttribute("data-project-id"));
 }
 $("leftProjectsContainer").addEventListener("click", onProjectClick);
 $("rightProjectsContainer").addEventListener("click", onProjectClick);
@@ -55,12 +60,34 @@ window.addEventListener("beforeunload", e => {
   if ((state.modal.open && dirtyFields().length) || state.pendingWrites > 0) { e.preventDefault(); e.returnValue = ""; }
 });
 
-// Sinkron berkala; berhenti saat tab tidak dilihat, langsung tarik saat kembali dibuka
-document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
-setInterval(() => { if (!document.hidden) pull(); }, POLL_INTERVAL_MS);
+// Muat ulang data tampilan yang sedang dibuka (dashboard atau kanban)
+const refreshCurrent = () => (getView() === "kanban" ? pullBoard() : pull());
 
-// Init
+// Sinkron berkala; berhenti saat tab tidak dilihat, langsung tarik saat kembali dibuka
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshCurrent(); });
+setInterval(() => { if (!document.hidden) refreshCurrent(); }, POLL_INTERVAL_MS);
+
+// Spanduk peringatan bila bukan mode live biasa
+if (BACKEND_MODE !== "live") {
+  const banner = document.createElement("div");
+  const mock = BACKEND_MODE === "mock";
+  banner.className = "no-export max-w-[1720px] mx-auto mb-3 px-4 py-2 rounded-lg border text-xs font-semibold " +
+    (mock ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-red-50 border-red-300 text-red-800");
+  banner.textContent = mock
+    ? "🧪 MODE UJI LOKAL — data memakai salinan di komputer ini (tools/dev-state). Simpan di sini TIDAK mengubah Google Sheets."
+    : "⚠️ Dibuka dari komputer lokal tetapi TERHUBUNG KE BACKEND ASLI — setiap simpan mengubah data Google Sheets sungguhan.";
+  $("envBanner").append(banner);
+}
+
+// Init: tidak ada data yang dimuat sampai pengguna berhasil masuk
+initLayout(view => {
+  if (!state.session || state.session.mustChange) return;
+  if (view === "kanban") pullBoard(); else pull();
+});
 buildBarSections();
 renderAll();
-if (state.projects.length) setBadge("⏳ Menampilkan data cache, menyinkronkan...", "amber");
-pull();
+initKanban();
+initAuth(() => {
+  setBadge("⏳ Menyinkronkan dengan Google Sheets...", "blue");
+  refreshCurrent();
+});
