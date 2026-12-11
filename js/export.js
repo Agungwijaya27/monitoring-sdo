@@ -5,14 +5,14 @@ import { toast } from "./ui.js";
 
 export async function exportJPG(target) {
   const map = {
-    both: ["captureArea", "PRISMA_Monitoring_Project_Full.jpg"],
-    left: ["leftPanelCard", "PRISMA_Monitoring_Project_Kiri.jpg"],
-    right: ["rightPanelCard", "PRISMA_Monitoring_Project_Kanan.jpg"]
+    both: ["captureArea", "PRISMA_Monitoring_Billing_Project_Full.jpg"],
+    left: ["leftPanelCard", "PRISMA_Monitoring_Billing_Project_Kiri.jpg"],
+    right: ["rightPanelCard", "PRISMA_Monitoring_Billing_Project_Kanan.jpg"]
   };
   const [elId, filename] = map[target] || map.both;
   try {
     const canvas = await window.html2canvas($(elId), {
-      scale: 2, backgroundColor: "#f1f5f9", useCORS: true,
+      scale: 2, backgroundColor: getComputedStyle(document.body).backgroundColor, useCORS: true,
       // animasi sorot "baru berubah" jangan ikut terekam di gambar
       onclone: doc => doc.querySelectorAll(".row-flash").forEach(el => el.classList.remove("row-flash"))
     });

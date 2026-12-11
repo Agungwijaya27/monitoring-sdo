@@ -6,6 +6,8 @@ import { $, escapeHtml, timeStr } from "./util.js";
 import { state, canEdit, isAdmin } from "./state.js";
 import { call, applyServerList, toProjects } from "./api.js";
 import { toast } from "./ui.js";
+import { selectedProjectId, inProjectScope, projectHref, projectOptions } from "./project-scope.js";
+import { taskVisitId, visitHref, visitTaskDraft, keepVisitReference } from "./activity-links.js";
 
 export const COLUMNS = [
   { key: "todo", label: "Rencana", dot: "bg-slate-400" },
@@ -19,6 +21,8 @@ const PRIORITY = {
   low: { label: "Rendah", edge: "border-l-slate-300" }
 };
 const ORDER_STEP = 1000;
+let onTasksChanged = () => {};
+let openingVisitTask = false;
 
 const kb = {
   tasks: [], directory: [], loaded: false,
@@ -47,7 +51,7 @@ const me = () => (state.session && state.session.user.email) || "";
 
 function projectName(id) {
   if (!id) return "";
-  const p = state.projects.find(x => x.id === id);
+  const p = projectOptions().find(x => x.id === id);
   return p ? p.name : "(project dihapus)";
 }
 function dirName(email) {
@@ -91,6 +95,7 @@ export async function pullBoard() {
     kb.directory = d.directory || [];
     kb.tasks = (d.tasks || []).map(normalizeTask).filter(t => t.id);
     kb.loaded = true;
+    onTasksChanged(kb.tasks);
     populateFilters();
     renderBoard();
     setBoardBadge("🟢 Tersinkron · " + timeStr(), "emerald");
@@ -111,12 +116,16 @@ function write(action, payload) {
 function applyTasks(list) {
   if (kb.pending > 0) return;
   kb.tasks = (list || []).map(normalizeTask).filter(t => t.id);
+  onTasksChanged(kb.tasks);
   renderBoard();
 }
 
 export function resetBoard() {
   kb.tasks = []; kb.directory = []; kb.loaded = false; kb.q = ""; kb.project = ""; kb.assignee = ""; kb.mine = false; kb.filterSig = "";
   kb.seq++; kb.form = null;
+  $("taskSource").textContent = "";
+  $("taskSource").classList.add("hidden");
+  onTasksChanged([]);
   if ($("kbSearch")) { $("kbSearch").value = ""; $("kbMine").checked = false; }
   $("taskModal").classList.add("hidden"); $("taskModal").classList.remove("flex");
   renderBoard();
@@ -125,20 +134,22 @@ export function resetBoard() {
 // ---------------------------------------------------------------- filter
 
 function populateFilters() {
-  const sig = JSON.stringify([state.projects.map(p => [p.id, p.name]), kb.directory.map(d => [d.email, d.nama])]);
+  const options = projectOptions();
+  const sig = JSON.stringify([options.map(p => [p.id, p.name]), kb.directory.map(d => [d.email, d.nama])]);
   if (sig === kb.filterSig) return;                 // jangan menutup dropdown yang sedang dibuka bila pilihan tidak berubah
   kb.filterSig = sig;
   const pSel = $("kbProject"), aSel = $("kbAssignee");
-  pSel.innerHTML = `<option value="">Semua project</option>` + state.projects.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join("");
+  pSel.innerHTML = `<option value="">Semua project</option>` + options.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join("");
   aSel.innerHTML = `<option value="">Semua PIC</option><option value="__none">Belum ada PIC</option>` +
     kb.directory.map(d => `<option value="${escapeHtml(d.email)}">${escapeHtml(d.nama)}</option>`).join("");
-  pSel.value = kb.project; aSel.value = kb.assignee;
+  pSel.value = selectedProjectId() || kb.project; aSel.value = kb.assignee;
   kb.project = pSel.value; kb.assignee = aSel.value;
 }
 
 function visibleTasks() {
   const q = kb.q.trim().toLowerCase();
   return kb.tasks.filter(t => {
+    if (!inProjectScope(t.projectId)) return false;
     if (kb.project && t.projectId !== kb.project) return false;
     if (kb.assignee === "__none") { if (t.assignee) return false; }
     else if (kb.assignee && t.assignee !== kb.assignee) return false;
@@ -166,6 +177,7 @@ function cardHTML(t) {
     <div class="text-[13px] font-bold text-slate-900 leading-snug break-words">${escapeHtml(t.title)}</div>
     ${proj ? `<div class="mt-1"><span class="kb-chip max-w-full truncate bg-indigo-50 text-indigo-800 border-indigo-200">📁 ${escapeHtml(proj)}</span></div>` : ""}
     ${t.description ? `<p class="kb-clamp mt-1 text-[11px] text-slate-500">${escapeHtml(t.description)}</p>` : ""}
+    ${taskVisitId(t) ? `<a class="task-visit-link" data-visit-source href="${escapeHtml(visitHref({ id: taskVisitId(t), projectId: t.projectId }))}">Lihat pertemuan sumber</a>` : ""}
     <div class="mt-2 flex items-center justify-between gap-2 text-[11px]">
       <span>${dueChip(t)}</span>
       ${who
@@ -177,9 +189,13 @@ function cardHTML(t) {
 
 export function renderBoard() {
   const root = $("kbBoard");
-  if (!state.session) { root.innerHTML = ""; return; }
+  if (!state.session) { root.innerHTML = ""; $("boardSummary").innerHTML = ""; return; }
   if (!kb.loaded) { root.innerHTML = `<div class="col-span-full text-xs text-slate-500 p-4">Memuat papan...</div>`; return; }
+  const unavailable = Boolean(selectedProjectId()) && !projectOptions().some(p => p.id === selectedProjectId());
+  $("kbAdd").disabled = unavailable;
+  $("kbAdd").title = unavailable ? "Penambahan aktivitas untuk project ini belum tersedia" : "Tambah aktivitas";
   const visible = visibleTasks();
+  $("boardSummary").innerHTML = COLUMNS.map(col => `<div class="app-summary-card"><div class="app-summary-label"><span class="w-2 h-2 rounded-full ${col.dot}"></span>${col.label}</div><strong>${visible.filter(t => t.status === col.key).length}</strong><span class="app-summary-hint">Aktivitas ${col.label.toLowerCase()}</span></div>`).join("");
   const editable = canEdit();
   const byProject = new Map();
   visible.forEach(t => {
@@ -187,7 +203,8 @@ export function renderBoard() {
     byProject.get(t.projectId).push(t);
   });
   // Project terpilih tetap ditampilkan saat kosong agar aktivitas pertama bisa ditambahkan.
-  if (kb.project && !byProject.has(kb.project)) byProject.set(kb.project, []);
+  const selected = selectedProjectId() || kb.project;
+  if (selected && !byProject.has(selected)) byProject.set(selected, []);
   const projectIds = [
     ...state.projects.filter(p => byProject.has(p.id)).map(p => p.id),
     ...[...byProject.keys()].filter(id => !state.projects.some(p => p.id === id))
@@ -199,7 +216,7 @@ export function renderBoard() {
   root.innerHTML = projectIds.map(projectId => {
     const tasks = byProject.get(projectId);
     const name = projectName(projectId) || "Tanpa project";
-    const addable = editable && (!projectId || state.projects.some(p => p.id === projectId));
+    const addable = editable && (!projectId || projectOptions().some(p => p.id === projectId));
     const done = tasks.filter(t => t.status === "done").length;
     const columns = COLUMNS.map(col => {
       const items = tasks.filter(t => t.status === col.key).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
@@ -321,7 +338,7 @@ function onDragEnd() { kb.dragId = null; clearDragUI(); renderBoard(); }
 const field = id => $(id);
 
 function fillSelects(t) {
-  const projects = state.projects.map(p => [p.id, p.name]);
+  const projects = projectOptions().map(p => [p.id, p.name]);
   if (t && t.projectId && !projects.some(p => p[0] === t.projectId)) projects.push([t.projectId, "(project dihapus)"]);
   field("tk_project").innerHTML = `<option value="">(Tanpa project)</option>` + projects.map(([v, n]) => `<option value="${escapeHtml(v)}">${escapeHtml(n)}</option>`).join("");
   const people = kb.directory.map(d => [d.email, d.nama]);
@@ -351,15 +368,47 @@ function openTaskForm(id, presetStatus, presetProject = kb.project) {
     : { title: "", description: "", projectId: presetProject || "", assignee: me(), status: presetStatus || "todo", priority: "medium", due: "" };
   field("tk_title").value = v.title; field("tk_desc").value = v.description; field("tk_project").value = v.projectId;
   field("tk_assignee").value = v.assignee; field("tk_status").value = v.status; field("tk_priority").value = v.priority; field("tk_due").value = v.due;
-  kb.form = { id: t ? t.id : null, base: { ...v } };
-  $("taskModalTitle").textContent = t ? (readonly ? "Detail aktivitas" : "Ubah aktivitas") : "Aktivitas baru";
+  const sourceVisitId = taskVisitId(t);
+  kb.form = { id: t ? t.id : null, base: { ...v }, sourceVisitId, sourceProjectId: t?.projectId || "", saving: false };
+  $("taskModalTitle").textContent = t ? (readonly ? "Detail tugas" : "Ubah tugas") : "Tugas baru";
   $("taskMeta").textContent = t ? `Dibuat ${t.createdAt || "-"} oleh ${t.createdBy || "-"} · terakhir diubah ${t.updatedAt || "-"} oleh ${t.updatedBy || "-"}` : "";
   $("taskForm").querySelectorAll("input, textarea, select").forEach(el => { el.disabled = readonly; });
+  field("tk_project").disabled = readonly || Boolean(sourceVisitId);
+  showVisitSource(sourceVisitId, v.description);
   $("taskSave").classList.toggle("hidden", readonly);
   $("taskDelete").classList.toggle("hidden", !(t && !readonly && (isAdmin() || t.createdBy === me())));
   setFormAlert("");
   $("taskModal").classList.remove("hidden"); $("taskModal").classList.add("flex");
   setTimeout(() => field("tk_title").focus(), 40);
+}
+
+function showVisitSource(id, description) {
+  $("taskSource").classList.toggle("hidden", !id);
+  const pic = String(description || "").match(/^PIC kunjungan: (.*)$/m)?.[1] || "Belum dicatat";
+  const date = String(description || "").match(/^Tanggal kunjungan: (.*)$/m)?.[1] || "Belum dicatat";
+  $("taskSource").textContent = id ? `Dari pertemuan ${date} · PIC kunjungan: ${pic}. Project mengikuti pertemuan sumber.` : "";
+}
+
+export async function openVisitFollowUp(visit) {
+  if (!state.session || openingVisitTask || kb.pending > 0) return;
+  openingVisitTask = true;
+  const token = state.session.token;
+  try {
+    if (!kb.loaded) await pullBoard();
+    if (!kb.loaded || !state.session || state.session.token !== token) return;
+    const existing = kb.tasks.find(t => taskVisitId(t) === visit.id && t.projectId === visit.projectId);
+    if (existing) { openTaskForm(existing.id); return; }
+    if (!canEdit()) return;
+    if (!projectOptions().some(p => p.id === visit.projectId)) { toast("Project pertemuan belum tersedia. Muat ulang data project.", "warn"); return; }
+    const draft = visitTaskDraft(visit, kb.directory);
+    openTaskForm(null, "todo", draft.projectId);
+    for (const [key, id] of [["title", "tk_title"], ["description", "tk_desc"], ["projectId", "tk_project"], ["assignee", "tk_assignee"], ["status", "tk_status"], ["priority", "tk_priority"], ["due", "tk_due"]]) field(id).value = draft[key];
+    kb.form.sourceVisitId = visit.id;
+    kb.form.sourceProjectId = visit.projectId;
+    field("tk_project").disabled = true;
+    $("taskModalTitle").textContent = "Tindak lanjut pertemuan";
+    showVisitSource(visit.id, draft.description);
+  } finally { openingVisitTask = false; }
 }
 
 function closeTaskForm() {
@@ -369,22 +418,30 @@ function closeTaskForm() {
 
 async function saveTask(e) {
   e.preventDefault();
-  if (!kb.form || !canEdit()) return;
+  if (!kb.form || kb.form.saving || !canEdit()) return;
+  const form = kb.form;
   const v = readForm();
-  if (!v.title) { setFormAlert("Judul aktivitas wajib diisi."); field("tk_title").focus(); return; }
+  if (form.sourceVisitId) {
+    v.description = keepVisitReference(v.description, form.sourceVisitId);
+    v.projectId = form.sourceProjectId;
+  }
+  if (!v.title) { setFormAlert("Judul tugas wajib diisi."); field("tk_title").focus(); return; }
   const isNew = !kb.form.id;
   const changes = {};
   Object.keys(v).forEach(k => { if (isNew || v[k] !== kb.form.base[k]) changes[k] = v[k]; });
   if (!isNew && !Object.keys(changes).length) { closeTaskForm(); return; }
   const id = isNew ? "t_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : kb.form.id;
   $("taskSave").disabled = true;
+  form.saving = true;
   try {
     await write("task_upsert", { id, changes });    // kartu baru tanpa 'order': server menaruhnya di dasar kolom
     closeTaskForm();
-    toast(isNew ? "✓ Aktivitas ditambahkan" : "✓ Perubahan tersimpan");
+    if (form.sourceVisitId) location.hash = projectHref("kanban", v.projectId);
+    toast(isNew ? "✓ Tugas ditambahkan" : "✓ Perubahan tersimpan");
   } catch (err) {
     setFormAlert("Gagal menyimpan: " + err.message);
   } finally {
+    form.saving = false;
     $("taskSave").disabled = false;
   }
 }
@@ -403,16 +460,26 @@ async function deleteTask() {
 
 // ---------------------------------------------------------------- inisialisasi
 
-export function initKanban() {
+export function applyKanbanProjectScope() {
+  kb.project = selectedProjectId();
+  kb.filterSig = "";
+  populateFilters();
+  renderBoard();
+}
+
+export function initKanban(onChange = () => {}) {
+  onTasksChanged = onChange;
+  onTasksChanged(kb.tasks);
   const board = $("kbBoard");
   $("kbSearch").addEventListener("input", e => { kb.q = e.target.value; renderBoard(); });
-  $("kbProject").addEventListener("change", e => { kb.project = e.target.value; renderBoard(); });
+  $("kbProject").addEventListener("change", e => { kb.project = e.target.value; location.hash = projectHref("kanban", kb.project); renderBoard(); });
   $("kbAssignee").addEventListener("change", e => { kb.assignee = e.target.value; renderBoard(); });
   $("kbMine").addEventListener("change", e => { kb.mine = e.target.checked; renderBoard(); });
   $("kbRefresh").addEventListener("click", () => { setBoardBadge("⏳ Memuat papan...", "blue"); pullBoard(); });
   $("kbAdd").addEventListener("click", () => openTaskForm(null, "todo"));
 
   board.addEventListener("click", e => {
+    if (e.target.closest("[data-visit-source]")) return;
     const add = e.target.closest("[data-add-status]");
     if (add) { openTaskForm(null, add.dataset.addStatus, add.dataset.projectId); return; }
     const card = e.target.closest(".kb-card");
@@ -438,7 +505,7 @@ export function initKanban() {
 export function applyBoardRole() {
   $("kbAdd").classList.toggle("hidden", !canEdit());
   $("kbHint").textContent = canEdit()
-    ? "Aktivitas dipisahkan per project. Seret kartu antar status dalam project yang sama. Untuk mengganti project, klik kartu lalu ubah Project."
-    : "Akun Anda hanya dapat melihat papan. Klik kartu untuk melihat detailnya.";
+    ? "Kelola tugas dan tindak lanjut. Seret kartu antar status dalam project yang sama."
+    : "Lihat tugas dan tindak lanjut. Klik kartu untuk membuka detailnya.";
   renderBoard();
 }

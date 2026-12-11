@@ -1,0 +1,96 @@
+/* Tema hanya mengubah warna; ukuran teks dan susunan halaman tetap sama. */
+:root { color-scheme: light; }
+.workspace-actions { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 7px 10px; border: 1px solid var(--app-border); border-radius: 9px; background: white; color: #52617e; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.theme-toggle:hover { background: #eef0f8; }
+.theme-toggle svg { width: 16px; height: 16px; flex-shrink: 0; }
+:root:not([data-theme="dark"]) [data-theme-sun], :root[data-theme="dark"] [data-theme-moon] { display: none; }
+.login-theme-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #0d1422;
+  --app-border: #2c3950;
+  --app-ink: #e8edf7;
+  --theme-panel: #151f30;
+  --theme-raised: #1b283c;
+  --theme-soft: #223149;
+  --theme-muted: #a5b1c5;
+  --theme-subtle: #93a2ba;
+  --theme-accent: #b4c3ff;
+  --theme-green-bg: #16362e;
+  --theme-green: #9ce6c3;
+  --theme-amber-bg: #3b3020;
+  --theme-amber: #f6d28b;
+  --theme-red-bg: #412632;
+  --theme-red: #ffb4bd;
+  --theme-blue-bg: #1b3250;
+  --theme-blue: #b0d4ff;
+  scrollbar-color: #465673 var(--app-bg);
+}
+
+/* Kerangka, kartu, dan dialog. */
+:root[data-theme="dark"] :is(#sidebar, .app-summary-card, .home-panel, .home-onboarding-card, .home-all-projects, .app-timeline-panel, .app-project-meta, .kb-project, .kb-card, .app-toolbar-actions, .app-board-actions, .daily-card, .daily-filters, .team-stat, .team-project-sidebar, .team-group, .team-empty, .team-dialog, .login-layout, #loginForm, #pwForm, #taskForm, #editModal > div, #usersModal > div, .theme-toggle) { background-color: var(--theme-panel); border-color: var(--app-border); color: var(--app-ink); }
+:root[data-theme="dark"] .workspace-topbar { background: #151f30ed; }
+:root[data-theme="dark"] #loginOverlay { background: var(--app-bg); }
+:root[data-theme="dark"] :is(#dashboardOnboardingPanel, .home-onboarding-placement, .home-onboarding-owner, .home-placement-client, .home-pic-avatar, .daily-home-icon, .team-nav-mark, .team-project-mark, .team-count, .team-demo-tag, .team-avatar, .team-journey-gap > span, .app-panel-tag, .app-timeline-header, .app-timeline-header > div:first-child, .app-timeline-panel > div:first-child > div, .home-project-table th, .team-table thead, .team-table .team-cell-journey, .kb-col, .role-pill, #sidebar .pill-soon, .app-toolbar-actions > label, .app-toolbar-actions > div, .app-board-actions > label) { background-color: var(--theme-raised); border-color: var(--app-border); }
+:root[data-theme="dark"] :is(.home-panel > header, .home-panel-footer, .home-project-link, .home-shortcut, .home-table-wrap, .home-project-table td, .home-onboarding-dates > div + div, .daily-meta, .daily-home-item, .daily-form-divider, .team-table td, .team-table tr, .team-sidebar-tip, .team-dialog-head, .team-dialog-footer, .kb-project > div:first-child, .workspace-date, .app-project-row, .app-project-meta, #sidebar > div:last-child, #loginForm > p:last-child) { border-color: var(--app-border); }
+:root[data-theme="dark"] :is(#dailyForm > .team-dialog-head, #dailyForm > .team-dialog-footer) { background: var(--theme-panel); }
+:root[data-theme="dark"] .grid-line { border-color: #34435b; }
+:root[data-theme="dark"] :is(.home-onboarding-card:hover, .kb-card:hover) { border-color: #526688; }
+:root[data-theme="dark"] :is(.team-table tbody tr:hover, .app-project-row:hover, .team-project-option:hover, .daily-edit:hover, .team-detail-button:hover) { background-color: var(--theme-raised); }
+
+/* Judul dan teks pendukung, termasuk kartu yang dimuat dinamis. */
+:root[data-theme="dark"] :is(.app-brand-name, .app-page-title, .team-page-head h1, .home-panel h2, .home-onboarding-card header strong, .home-onboarding-placement strong, .home-onboarding-dates strong, .home-project-text strong, .home-shortcut strong, .home-project-table a, .app-summary-card > strong, .app-timeline-panel h2, .kb-project h2, .daily-day > h2, .daily-home-item strong, .team-sidebar-heading h2, .team-list-heading h2, .team-group-title h2, .team-table td strong, .team-dialog-head h2, .workspace-breadcrumb strong, .login-form-heading h1, .team-stat-value) { color: var(--app-ink); }
+:root[data-theme="dark"] :is(.app-page-description, .app-summary-label, .app-summary-hint, .home-panel header p, .home-onboarding-card header small, .home-project-text small, .home-shortcut small, .home-project-table td, .home-all-projects > summary, .home-panel-footer > span, .home-empty, .home-empty strong, .home-empty p, .home-no-data, .home-onboarding-dates div > span, .home-onboarding-pic, .home-onboarding-topline > span:first-child, .home-onboarding-placement > div > span, .home-onboarding-card > footer, .daily-content p, .daily-followup p, .daily-meta, .daily-filters label, .daily-count, .daily-home-item small, .daily-form-divider > span, .team-muted, .team-page-description, .team-project-option, .team-nav-text small, .team-sidebar-heading > span, .team-sidebar-tip p, .team-group-title p, .team-table small, .team-person div > span, .team-table .team-tenure, .team-milestone-label, .team-journey-gap, .team-footnote, .team-empty p, .team-history small, .team-history p, .team-stat-label, .team-stat-unit, .team-reset, .team-close, .workspace-company, #kbHint, #loginForm label) { color: var(--theme-muted); }
+:root[data-theme="dark"] :is(.app-eyebrow, .app-brand-caption, .app-nav-label, .team-eyebrow, .daily-day > h2 span, .daily-content h4, .daily-meta b, .workspace-breadcrumb > span, .daily-home-item em, .app-panel-tag, .home-project-table th, .team-count, .team-table th, .kb-empty, #sidebar .sb-soon > div:first-child) { color: var(--theme-subtle); }
+:root[data-theme="dark"] :is(.home-panel-footer a, .home-onboarding-card > footer a, .home-placement-icon, .home-placement-client, .home-pic-avatar, .daily-edit, .daily-home-icon, .daily-form-divider, .team-sidebar-tip strong, .team-detail-button, .team-project-mark, .team-avatar, .team-ink-navy, .team-journey-gap > span, .team-demo-tag, .role-pill) { color: var(--theme-accent); }
+:root[data-theme="dark"] #sidebar .nav-item { color: var(--theme-muted); }
+:root[data-theme="dark"] #sidebar .nav-item.active { background: var(--theme-soft); color: var(--theme-accent); box-shadow: inset 3px 0 var(--theme-accent); }
+:root[data-theme="dark"] :is(#sidebar .nav-item:not(.disabled):hover, .theme-toggle:hover, .team-project-option.is-selected) { background-color: var(--theme-soft); color: var(--theme-accent); }
+:root[data-theme="dark"] :is(.is-selected .team-nav-mark, .home-onboarding-card header > .team-avatar) { background: var(--theme-soft); color: var(--theme-accent); }
+:root[data-theme="dark"] :is(.home-project-text strong:hover, .home-shortcut:hover strong, .home-project-table a:hover) { color: var(--theme-accent); }
+
+/* Input, tombol, dan warna netral pada formulir yang sudah ada. */
+:root[data-theme="dark"] :is(.app-shell, #loginForm, #editForm, #taskForm, #pwForm, #userAddForm, #dailyForm) :is(input, select, textarea) { color: var(--app-ink); background-color: var(--theme-raised); border-color: #40516e; }
+:root[data-theme="dark"] :is(input, textarea)::placeholder { color: var(--theme-subtle); opacity: 1; }
+:root[data-theme="dark"] .home-onboarding-pic select { color: var(--app-ink); background-color: transparent; border-color: transparent; }
+:root[data-theme="dark"] .app-shell :focus-visible { outline-color: var(--theme-accent); }
+:root[data-theme="dark"] :is(input[type="checkbox"], #dailyForm .daily-completion input) { accent-color: #91a4ef; }
+:root[data-theme="dark"] :is(.team-secondary, .app-toolbar-actions button:not(#btnAdd):not([data-export="both"]), .app-board-actions #kbRefresh) { background: var(--theme-raised); color: var(--app-ink); border-color: var(--app-border); }
+:root[data-theme="dark"] :is(.team-primary, #btnAdd, #kbAdd, #btnSave, #taskSave, #btnPwSave, #userAddForm button[type="submit"], #btnLogin) { background: #4f60ac; border-color: #697bc6; color: white; }
+:root[data-theme="dark"] :is(.team-primary:hover, #btnAdd:hover, #kbAdd:hover, #btnSave:hover, #taskSave:hover, #btnLogin:hover) { background: #5c6fbe; }
+:root[data-theme="dark"] :is([class~="bg-white"], [class~="bg-white/70"]) { background-color: var(--theme-panel); }
+:root[data-theme="dark"] :is(.bg-slate-50, .bg-slate-100, .bg-slate-200):not(.bar-item) { background-color: var(--theme-raised); }
+:root[data-theme="dark"] :is(.text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600):not(.bar-item):not([class~="bg-[#ff5a5f]"]):not(#toast) { color: var(--app-ink); }
+:root[data-theme="dark"] :is(.text-slate-500, .text-slate-400) { color: var(--theme-muted); }
+:root[data-theme="dark"] :is(.border-slate-100, .border-slate-200, .border-slate-300):not(.bar-item) { border-color: var(--app-border); }
+:root[data-theme="dark"] :is([class~="hover:bg-slate-100"], [class~="hover:bg-slate-200"], [class~="hover:bg-white"]):hover { background-color: var(--theme-soft); }
+:root[data-theme="dark"] .home-onboarding-card.is-waiting header > .team-avatar { background: var(--theme-amber-bg); color: var(--theme-amber); }
+
+/* Warna status dan kontras bar billing tetap dibedakan. */
+:root[data-theme="dark"] :is(.team-demo-notice, .bg-sky-50, .bg-blue-50, [class~="bg-blue-50/70"], .bg-blue-100, .bg-indigo-50, .bg-indigo-100, .team-status-planned) { background-color: var(--theme-blue-bg); color: var(--theme-blue); border-color: #39557a; }
+:root[data-theme="dark"] :is(.text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900, .text-indigo-800, .text-indigo-900, .text-sky-900) { color: var(--theme-blue); }
+:root[data-theme="dark"] :is(.daily-followup, .home-mark-amber, .team-status-waiting, .team-nav-wait, .team-gap-wait > span, .bg-amber-50, .bg-amber-100, .bg-orange-50, [class~="bg-orange-50/70"]) { background-color: var(--theme-amber-bg); border-color: #675232; color: var(--theme-amber); }
+:root[data-theme="dark"] :is(.daily-followup strong, .daily-due, .home-date-pending, .team-ink-amber, .text-amber-700, .text-amber-800, .text-amber-900, .text-orange-900) { color: var(--theme-amber); }
+:root[data-theme="dark"] :is(.home-mark-red, .home-status-off, .bg-red-50, .bg-red-100, .bg-rose-50, [class~="bg-rose-50/70"]) { background-color: var(--theme-red-bg); color: var(--theme-red); border-color: #794752; }
+:root[data-theme="dark"] :is(.daily-due.is-overdue, .team-form-error, .text-red-600, .text-red-700, .text-red-800, .text-red-900, .text-rose-900) { color: var(--theme-red); }
+:root[data-theme="dark"] :is(.team-status-active, .home-empty-symbol, .bg-emerald-50, .bg-emerald-100, [data-export="both"], .daily-followup.is-done) { background-color: var(--theme-green-bg); color: var(--theme-green); border-color: #365c4e; }
+:root[data-theme="dark"] :is(.daily-followup.is-done strong, .daily-followup.is-done .daily-due, .team-ink-green, .text-emerald-700, .text-emerald-800) { color: var(--theme-green); }
+:root[data-theme="dark"] .team-status-ended { background: var(--theme-raised); color: var(--theme-muted); }
+:root[data-theme="dark"] .team-status-unknown { background: var(--theme-raised); color: var(--theme-muted); }
+:root[data-theme="dark"] .team-status-internal { background: var(--theme-blue-bg); color: var(--theme-blue); }
+:root[data-theme="dark"] .daily-source { color: var(--theme-muted); }
+:root[data-theme="dark"] .home-source-note { color: var(--theme-muted); }
+:root[data-theme="dark"] .home-data-warning { color: var(--theme-amber); }
+:root[data-theme="dark"] :is(.team-stat:first-child, :is(#projectSummary, #dashboardSummary) .app-summary-card:first-child) { background: #303868; border-color: #536298; }
+:root[data-theme="dark"] :is(.team-stat:first-child .team-stat-value, :is(#projectSummary, #dashboardSummary) .app-summary-card:first-child > strong) { color: white; }
+:root[data-theme="dark"] :is(.team-stat:first-child .team-stat-label, .team-stat:first-child .team-muted, :is(#projectSummary, #dashboardSummary) .app-summary-card:first-child .app-summary-label, :is(#projectSummary, #dashboardSummary) .app-summary-card:first-child .app-summary-hint) { color: #cbd1e9; }
+:root[data-theme="dark"] :is(.field-dirty, .field-invalid) { background-color: var(--theme-amber-bg) !important; }
+:root[data-theme="dark"] .field-invalid { background-color: var(--theme-red-bg) !important; }
+:root[data-theme="dark"] :is(.app-brand-full img, .app-brand .sb-mark, .login-theme-row img) { background: white; padding: 4px; border-radius: 8px; }
+:root[data-theme="dark"] .row-flash { animation-name: rowFlashDark; }
+@keyframes rowFlashDark { 0% { background-color: #263f62; } 100% { background-color: transparent; } }
+:root[data-theme="dark"] .team-history-dot { box-shadow: 0 0 0 4px var(--theme-raised); }
+
+@media (max-width: 640px) { .workspace-actions { gap: 8px; } .theme-toggle { padding: 7px 9px; } }

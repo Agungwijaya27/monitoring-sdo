@@ -8,6 +8,8 @@ import { call } from "./api.js";
 import { toast } from "./ui.js";
 import { renderAll } from "./render.js";
 import { resetBoard, applyBoardRole } from "./kanban.js";
+import { setTeamPreviewData } from "./team-preview.js";
+import { setDailyPreviewData } from "./daily-preview.js";
 
 let onReady = () => {};
 
@@ -67,6 +69,9 @@ function showLogin(message) {
 export function endSession(message) {
   state.session = null;
   state.projects = [];
+  state.previewProjects = [];
+  setTeamPreviewData({});
+  setDailyPreviewData({});
   writeSession();
   resetBoard();
   renderAll();

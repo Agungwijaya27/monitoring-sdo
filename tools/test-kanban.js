@@ -18,7 +18,7 @@ function setup() {
   };
   const requests = [];
   const ctx = vm.createContext({
-    $, console, setTimeout: () => {},
+    $, console, setTimeout: () => {}, location: { hash: "#kanban" }, URLSearchParams, BACKEND_MODE: "mock",
     document: { querySelectorAll: () => [] },
     state: { session: { user: { email: "editor@test.local" } }, projects: [
       { id: "a", name: "Project A" }, { id: "b", name: "Project B" }, { id: "empty", name: "Project Kosong" }
@@ -30,6 +30,8 @@ function setup() {
   });
   const src = fs.readFileSync(path.join(__dirname, "../js/kanban.js"), "utf8")
     .replace(/^import .*;\r?\n/gm, "").replace(/\bexport /g, "");
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/project-scope.js"), "utf8").replace(/^import .*;\r?\n/gm, "").replace(/^export /gm, ""), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/activity-links.js"), "utf8").replace(/^import .*;\r?\n/gm, "").replace(/^export /gm, ""), ctx);
   vm.runInContext(src, ctx);
   vm.runInContext(`kb.loaded = true; kb.tasks = [
     normalizeTask({ id: "t_aaaa", title: "Tugas A", projectId: "a", status: "todo" }),
@@ -108,4 +110,22 @@ test("seret antar status di project yang sama tetap disimpan", async () => {
   assert.equal(t.requests[0].payload.id, "t_aaaa");
   assert.equal(t.requests[0].payload.changes.status, "done");
   assert.equal(t.requests[0].payload.changes.projectId, undefined);
+});
+
+test("pilihan project bersama membatasi papan tanpa mencampur project lain", () => {
+  const t = setup(); t.run('state.projectScope="a";applyKanbanProjectScope()');
+  assert.match(t.$("kbBoard").innerHTML, /Tugas A/);
+  assert.doesNotMatch(t.$("kbBoard").innerHTML, /Tugas B|Tugas umum|Tugas lama/);
+  t.run('state.projectScope="";applyKanbanProjectScope()');
+  assert.match(t.$("kbBoard").innerHTML, /Tugas B/);
+});
+test("project tim memakai project yang sama saat menambah aktivitas", () => {
+  const t = setup();
+  t.run('state.previewProjects=[{id:"bendi",name:"BENDI"}];state.projectScope="bendi";applyKanbanProjectScope()');
+  assert.match(t.$("kbBoard").innerHTML, /BENDI/);
+  assert.equal(t.$("kbAdd").disabled, false);
+  t.run('openTaskForm(null,"todo")');
+  assert.equal(t.$("tk_project").value, "bendi");
+  t.run('state.projectScope="a";applyKanbanProjectScope()');
+  assert.equal(t.$("kbAdd").disabled, false);
 });

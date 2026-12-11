@@ -4,6 +4,8 @@ import { BARS } from "./config.js";
 import { $, escapeHtml, generateMonthsRange, isBlank, monthToNum, normalizeMonth, safeStorageSet } from "./util.js";
 import { state, ALL_POSSIBLE_MONTHS, canEdit } from "./state.js";
 import { MAX_MONTH_KEY } from "./config.js";
+import { renderDashboard } from "./dashboard.js";
+import { inProjectScope, selectedProjectId, renderProjectContext } from "./project-scope.js";
 
 function ensureTimelineCoversAllProjects() {
   let latestIdx = ALL_POSSIBLE_MONTHS.indexOf(state.maxTimelineMonth);
@@ -90,14 +92,14 @@ function renderProjectRow(p, showWaBadge, flash) {
   const tip = p.updatedAt ? `Terakhir diubah: ${p.updatedAt}${p.updatedBy ? " oleh " + p.updatedBy : ""}` : "Klik untuk edit";
 
   return `
-    <div data-project-id="${escapeHtml(p.id)}" title="${escapeHtml(tip)}" class="${flash ? "row-flash " : ""}group grid grid-cols-[150px_1fr] gap-2 items-start p-2 rounded-xl hover:bg-blue-50/50 ${canEdit() ? "cursor-pointer" : "cursor-default"} transition border border-transparent hover:border-blue-200">
-      <div class="pr-2 space-y-1">
+    <div data-project-id="${escapeHtml(p.id)}" title="${escapeHtml(tip)}" class="${flash ? "row-flash " : ""}app-project-row group grid grid-cols-[150px_1fr] gap-2 items-start p-2 rounded-xl hover:bg-blue-50/50 ${canEdit() ? "cursor-pointer" : "cursor-default"} transition border border-transparent hover:border-blue-200">
+      <div class="app-project-meta pr-2 space-y-1">
         <div class="font-extrabold text-xs text-slate-900 group-hover:text-blue-700 leading-snug">${escapeHtml(p.name || "(Tanpa nama)")}</div>
         ${statusBadgeHTML(p.status)}
         ${hasScore ? `<div class="text-[11px] font-semibold text-slate-600">Score : ${escapeHtml(p.score)}</div>` : ""}
         ${hasWa ? `<div class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">${escapeHtml(p.waBadge)}</div>` : ""}
       </div>
-      <div class="relative py-1 space-y-1.5 min-h-[70px]">
+      <div class="app-project-chart relative py-1 space-y-1.5 min-h-[70px]">
         <div class="grid-lines">${state.MONTHS.map(() => `<div class="grid-line"></div>`).join("")}</div>
         <div class="timeline-grid">${createBarHTML(p.blueText, p.blueStart, p.blueEnd, "bg-[#004aad]", "text-white text-[11px]")}</div>
         ${middleRowHTML}
@@ -109,14 +111,29 @@ function renderProjectRow(p, showWaBadge, flash) {
 
 let firstRender = true;
 export function renderAll(changedIds) {
+  renderProjectContext();
   renderMonthHeaders();
+  const visibleProjects = state.projects.filter(p => inProjectScope(p.id));
+  $("btnAdd").classList.toggle("hidden", !canEdit() || Boolean(selectedProjectId()));
+  const counts = [
+    ["Total project", visibleProjects.length, "Project dalam tampilan ini", "navy"],
+    ["On Track", visibleProjects.filter(p => p.status === "On Track").length, "Berjalan sesuai target", "green"],
+    ["At Risk", visibleProjects.filter(p => p.status === "At Risk").length, "Perlu perhatian lebih lanjut", "amber"],
+    ["Off Track", visibleProjects.filter(p => !["On Track", "At Risk"].includes(p.status)).length, "Butuh tindak lanjut", "red"]
+  ];
+  $("projectSummary").innerHTML = counts.map(([label, value, hint, color]) => `<div class="app-summary-card"><div class="app-summary-label"><span class="app-summary-dot app-dot-${color}"></span>${label}</div><strong>${value}</strong><span class="app-summary-hint">${hint}</span></div>`).join("");
+  renderDashboard(visibleProjects);
   const showWa = $("toggleWaBadge").checked;
   const flashIds = firstRender ? new Set() : (changedIds || new Set());
   firstRender = false;
   const row = p => renderProjectRow(p, showWa, flashIds.has(p.id));
   const empty = `<div class="text-xs text-slate-400 italic p-3">Belum ada project di panel ini.</div>`;
-  const leftList = state.projects.filter(p => p.panel !== "right");
-  const rightList = state.projects.filter(p => p.panel === "right");
+  const leftList = visibleProjects.filter(p => p.panel !== "right");
+  const rightList = visibleProjects.filter(p => p.panel === "right");
+  $("leftPanelCard").classList.toggle("hidden", Boolean(selectedProjectId()) && !leftList.length);
+  $("rightPanelCard").classList.toggle("hidden", Boolean(selectedProjectId()) && !rightList.length);
+  $("captureArea").classList.toggle("project-scope-single", Boolean(selectedProjectId()));
+  $("billingScopeEmpty").classList.toggle("hidden", !selectedProjectId() || visibleProjects.length > 0);
   $("leftProjectsContainer").innerHTML = leftList.length ? leftList.map(row).join("") : empty;
   $("rightProjectsContainer").innerHTML = rightList.length ? rightList.map(row).join("") : empty;
 }

@@ -1,39 +1,58 @@
 // Kerangka aplikasi: sidebar (lipat di desktop, panel geser di HP) dan perpindahan tampilan (dashboard / kanban).
 
 import { $, safeStorageGet, safeStorageSet } from "./util.js";
+import { BACKEND_MODE } from "./config.js";
+import { state } from "./state.js";
+import { selectedProjectId, projectHref, parseProjectRoute } from "./project-scope.js";
 
 const COLLAPSE_KEY = "sdo_sidebar_collapsed";
 const SINGLE_KEY = "sdo_layout_single";
 const body = document.body;
 
 // nama tampilan -> id bagian halaman. Tambahkan modul baru di sini, di index.html, dan di menu sidebar (data-nav).
-const VIEWS = { dashboard: "viewDashboard", kanban: "viewKanban" };
+const VIEWS = { dashboard: "viewDashboard", billing: "viewBilling", kanban: "viewKanban", ...(BACKEND_MODE === "mock" ? { team: "viewTeam", daily: "viewDaily" } : {}) };
 let current = "dashboard";
+let currentVisit = "";
 let onViewChange = () => {};
 
 function closeDrawer() { body.classList.remove("sidebar-open"); }
-const viewFromHash = () => { const v = location.hash.replace("#", ""); return VIEWS[v] ? v : "dashboard"; };
+function applyRoute() {
+  const route = parseProjectRoute(location.hash);
+  setView(route.view, { updateHash: false, projectId: route.projectId, visitId: route.visitId });
+}
 
 export const getView = () => current;
 
-export function setView(name, { updateHash = true } = {}) {
+export function setView(name, { updateHash = true, projectId = selectedProjectId(), visitId = "" } = {}) {
   if (!VIEWS[name]) name = "dashboard";
-  const changed = name !== current;
+  if (name !== "daily") visitId = "";
+  const changed = name !== current || projectId !== selectedProjectId() || visitId !== currentVisit;
   current = name;
+  currentVisit = visitId;
+  state.projectScope = projectId;
+  $("activeViewName").textContent = { dashboard: "Dashboard", billing: "Monitoring Billing Project", kanban: "Aktivitas Project", team: "Rekap Tim Project", daily: "Aktivitas Project" }[name];
+  $("activityWorkspace").classList.toggle("hidden", !["kanban", "daily"].includes(name));
+  $("activityVisitsTab").classList.toggle("hidden", BACKEND_MODE !== "mock");
+  document.querySelectorAll("[data-activity-tab]").forEach(tab => {
+    if (tab.dataset.activityTab === name) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  });
   Object.entries(VIEWS).forEach(([key, id]) => $(id).classList.toggle("hidden", key !== name));
   document.querySelectorAll("#sidebar [data-nav]").forEach(el => {
     if (!VIEWS[el.dataset.nav]) return;
-    const on = el.dataset.nav === name;
+    const on = el.dataset.nav === name || (el.dataset.nav === "kanban" && name === "daily");
     el.classList.toggle("active", on);
     if (on) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
   });
-  if (updateHash && location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+  const target = projectHref(name) + (visitId ? (projectId ? "&" : "?") + "visit=" + encodeURIComponent(visitId) : "");
+  if (updateHash && location.hash !== target) history.replaceState(null, "", target);
   closeDrawer();
   if (changed) { window.scrollTo(0, 0); onViewChange(name); }
 }
 
 export function initLayout(onChange) {
   onViewChange = onChange || onViewChange;
+  $("workspaceDate").textContent = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
   if (safeStorageGet(COLLAPSE_KEY) === "1") body.classList.add("sidebar-collapsed");
 
   // saat sidebar dilipat, nama menu muncul sebagai tooltip
@@ -62,7 +81,7 @@ export function initLayout(onChange) {
   }));
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
   window.matchMedia("(min-width: 1024px)").addEventListener("change", closeDrawer);
-  window.addEventListener("hashchange", () => setView(viewFromHash(), { updateHash: false }));
+  window.addEventListener("hashchange", applyRoute);
 
-  setView(viewFromHash(), { updateHash: false });
+  applyRoute();
 }

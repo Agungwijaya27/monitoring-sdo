@@ -56,7 +56,15 @@ Akun uji (hanya di server lokal):
 | editor@dev.local | Dev-Editor-2026 | editor |
 | viewer@dev.local | Dev-Viewer-2026 | viewer |
 
-Pengujian otomatis backend: `node tools/test-backend.js`.
+Pengujian otomatis, jalankan dari folder repository:
+
+```powershell
+node tools/test-backend.js
+node --test tools/test-kanban.js tools/test-preview.js tools/test-theme.js tools/test-project-scope.js tools/test-activity-links.js
+python -B tools/test_import_local_workbook.py
+```
+
+Tes mencakup autentikasi dan peran, pengelompokan Kanban, data tim dan onboarding, Daily Activity, tema, serta impor workbook. Tes UI menggunakan DOM tiruan dan tanggal tetap. Tes impor menggunakan workbook buatan di folder sementara; tidak memerlukan file Excel pribadi, tidak mengubah `tools/dev-state`, dan tidak mengakses Google Sheets. Tes Python memerlukan `openpyxl`. Pemeriksaan visual di browser dilakukan terpisah.
 
 Spanduk di atas halaman menunjukkan mode: biru = data uji lokal, merah = terhubung ke backend asli dari komputer lokal.
 

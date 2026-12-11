@@ -1,3 +1,5 @@
 tools/dev-data*.json
 tools/dev-state/
+tools/dev-preview*.json
+tools/dev-import*.json
 node_modules/

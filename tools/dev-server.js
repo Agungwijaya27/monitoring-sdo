@@ -81,6 +81,19 @@ function handleApi(req, res) {
   let raw = "";
   req.on("data", c => { raw += c; if (raw.length > 1e6) req.destroy(); });
   req.on("end", () => {
+    // Data pribadi dari workbook hanya tersedia di server lokal, sesudah login.
+    let input;
+    try { input = JSON.parse(raw); } catch (_) {}
+    if (input && input.action === "preview_data") {
+      const auth = rt.call({ action: "list", token: input.token });
+      if (auth.status !== "ok") return json(res, 200, auth);
+      try {
+        const preview = JSON.parse(fs.readFileSync(path.join(__dirname, "dev-preview.json"), "utf8"));
+        return json(res, 200, { status: "ok", ...preview });
+      } catch (_) {
+        return json(res, 200, { status: "error", code: "local_data", message: "Data Excel lokal belum diimpor. Jalankan tools/import-local-workbook.py terlebih dahulu." });
+      }
+    }
     const out = rt.call(raw);
     if (out.status === "ok" && /"action":"(upsert|delete|users_[a-z]+|ganti_password)"/.test(raw)) {
       const a = raw.match(/"action":"([^"]+)"/)[1];

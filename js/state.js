@@ -24,6 +24,8 @@ const initialMaxMonth = safeStorageGet(MAX_MONTH_KEY) || "12/27";
 
 export const state = {
   projects: [],            // hanya terisi setelah login; tidak disalin ke penyimpanan browser
+  previewProjects: [],
+  projectScope: "",
   session: null,           // { token, user: {email, nama, role}, mustChange }
   maxTimelineMonth: initialMaxMonth,
   MONTHS: generateMonthsRange("12/25", initialMaxMonth),
