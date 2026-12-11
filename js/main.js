@@ -3,7 +3,8 @@
 import { POLL_INTERVAL_MS, BACKEND_MODE } from "./config.js";
 import { $ } from "./util.js";
 import { state, hooks, canEdit } from "./state.js";
-import { pull, call } from "./api.js";
+import { pull } from "./api.js";
+import { pullTeam } from "./team-sync.js";
 import { setBadge, toast } from "./ui.js";
 import { initAuth } from "./auth.js";
 import { initLayout, getView, setView } from "./layout.js";
@@ -14,9 +15,9 @@ import {
   deleteCurrentProject, updateModalIndicators, syncModalWithServer, dirtyFields
 } from "./modal.js";
 import { exportJPG } from "./export.js";
-import { initTeamPreview, setTeamPreviewData, applyTeamProjectScope } from "./team-preview.js";
+import { initTeamPreview, applyTeamProjectScope } from "./team-preview.js";
 import { renderOnboardingPreview, initOnboardingControls } from "./dashboard.js";
-import { initDailyPreview, setDailyPreviewData, applyDailyProjectScope, syncDailyTasks } from "./daily-preview.js";
+import { initDailyPreview, applyDailyProjectScope, syncDailyTasks } from "./daily-preview.js";
 
 // Setelah data server diterapkan: gambar ulang dashboard dan segarkan form yang sedang terbuka
 hooks.afterApply = (changedIds, sameOrder) => {
@@ -40,7 +41,7 @@ $("toggleWaBadge").addEventListener("change", () => renderAll());
 $("maxMonthFilter").addEventListener("change", e => updateMaxTimelineMonth(e.target.value));
 $("btnAdd").addEventListener("click", openAddProjectModal);
 $("workspaceProject").addEventListener("change", e => setView(getView(), { projectId: e.target.value }));
-$("btnRefresh").addEventListener("click", () => { setBadge("⏳ Memuat data terbaru...", "blue"); pull(); });
+$("btnRefresh").addEventListener("click", () => { setBadge("⏳ Memuat data terbaru...", "blue"); refreshCurrent(true); });
 document.querySelectorAll("[data-export]").forEach(btn =>
   btn.addEventListener("click", () => exportJPG(btn.getAttribute("data-export"))));
 
@@ -65,8 +66,9 @@ window.addEventListener("beforeunload", e => {
 });
 
 // Muat ulang data tampilan yang sedang dibuka (dashboard atau kanban)
-const refreshCurrent = () => {
-  if (getView() === "team") return;
+const refreshCurrent = (notify = false) => {
+  if (getView() === "team") return BACKEND_MODE === "mock" ? pull() : pullTeam({ notify });
+  if (getView() === "dashboard" && BACKEND_MODE !== "mock") return Promise.all([pull(), pullTeam({ notify })]);
   return ["kanban", "daily"].includes(getView()) ? pullBoard() : pull();
 };
 
@@ -96,26 +98,12 @@ initLayout(view => {
   applyKanbanProjectScope();
   renderAll();
   if (!state.session || state.session.mustChange) return;
-  if (view === "team") return;
-  if (["kanban", "daily"].includes(view)) pullBoard(); else pull();
+  refreshCurrent();
 });
 buildBarSections();
 renderAll();
 initKanban(syncDailyTasks);
 initAuth(async () => {
   setBadge("⏳ Menyinkronkan dengan Google Sheets...", "blue");
-  if (getView() === "team") pull();
-  else refreshCurrent();
-  if (BACKEND_MODE !== "mock") return;
-  const token = state.session?.token;
-  try {
-    const data = await call("preview_data");
-    if (!token || state.session?.token !== token) return;
-    state.previewProjects = data.projects || [];
-    setTeamPreviewData(data);
-    setDailyPreviewData(data);
-    renderAll();
-  } catch (err) {
-    if (state.session?.token === token) toast(err.message, "warn");
-  }
+  await Promise.all([pullTeam({ notify: true }), getView() === "team" ? pull() : refreshCurrent()]);
 });

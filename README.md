@@ -61,12 +61,15 @@ Pengujian otomatis, jalankan dari folder repository:
 ```powershell
 node tools/test-backend.js
 node --test tools/test-kanban.js tools/test-preview.js tools/test-theme.js tools/test-project-scope.js tools/test-activity-links.js
+node --test tools/test-team-live.js
 python -B tools/test_import_local_workbook.py
 ```
 
 Tes mencakup autentikasi dan peran, pengelompokan Kanban, data tim dan onboarding, Daily Activity, tema, serta impor workbook. Tes UI menggunakan DOM tiruan dan tanggal tetap. Tes impor menggunakan workbook buatan di folder sementara; tidak memerlukan file Excel pribadi, tidak mengubah `tools/dev-state`, dan tidak mengakses Google Sheets. Tes Python memerlukan `openpyxl`. Pemeriksaan visual di browser dilakukan terpisah.
 
 Spanduk di atas halaman menunjukkan mode: biru = data uji lokal, merah = terhubung ke backend asli dari komputer lokal.
+
+Rekap Tim Project tersedia pada web online melalui aksi backend `team_data` (wajib login). Untuk mengaktifkan pembacaan tab tim setelah push, ikuti [panduan pembaruan Apps Script](apps-script/UPDATE-TIM.md). Versi online membaca tab `Tim Project` dan `Daftar Project`; perubahan anggota dilakukan melalui Spreadsheet. Saat lokal, salinan Excel tetap digunakan untuk pratinjau.
 
 | Alamat | Mode |
 | --- | --- |

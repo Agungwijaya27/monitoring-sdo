@@ -10,7 +10,7 @@ const SINGLE_KEY = "sdo_layout_single";
 const body = document.body;
 
 // nama tampilan -> id bagian halaman. Tambahkan modul baru di sini, di index.html, dan di menu sidebar (data-nav).
-const VIEWS = { dashboard: "viewDashboard", billing: "viewBilling", kanban: "viewKanban", ...(BACKEND_MODE === "mock" ? { team: "viewTeam", daily: "viewDaily" } : {}) };
+const VIEWS = { dashboard: "viewDashboard", billing: "viewBilling", kanban: "viewKanban", team: "viewTeam", ...(BACKEND_MODE === "mock" ? { daily: "viewDaily" } : {}) };
 let current = "dashboard";
 let currentVisit = "";
 let onViewChange = () => {};

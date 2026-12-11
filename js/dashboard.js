@@ -24,7 +24,7 @@ export function renderOnboardingPreview() {
   const scheduled = pending.filter(m => m.start).length;
   $("dashboardOnboardingCount").textContent = `${pending.length} orang`;
   const quality = getTeamDataQuality();
-  $("dashboardOnboardingNote").textContent = [[unassigned, "belum ada project"], [unscheduled, "menunggu jadwal"], [scheduled, "terjadwal"]].filter(([n]) => n).map(([n, text]) => `${n} ${text}`).join(" · ") + (pending.length ? ". Salinan Excel lokal." : "Tidak ada status menunggu yang terkonfirmasi.") + (quality?.missingDates ? ` ${quality.missingDates} tanggal onboarding belum diisi di sumber; lihat Rekap Tim Project.` : "");
+  $("dashboardOnboardingNote").textContent = [[unassigned, "belum ada project"], [unscheduled, "menunggu jadwal"], [scheduled, "terjadwal"]].filter(([n]) => n).map(([n, text]) => `${n} ${text}`).join(" · ") + (pending.length ? (BACKEND_MODE === "mock" ? ". Salinan Excel lokal." : ". Data dari Google Sheets.") : "Tidak ada status menunggu yang terkonfirmasi.") + (quality?.missingDates ? ` ${quality.missingDates} tanggal onboarding belum diisi di sumber; lihat Rekap Tim Project.` : "");
   $("dashboardOnboarding").innerHTML = pending.length ? `<div class="home-onboarding-grid">${pending.slice(0, 5).map(m => {
     const planned = m.status === "planned";
     const personInitials = m.name.split(/\s+/).slice(0, 2).map(s => s[0]).join("");
@@ -34,9 +34,9 @@ export function renderOnboardingPreview() {
       <header><span class="team-avatar">${esc(personInitials)}</span><div><strong>${esc(m.name)}</strong><small>${esc(m.role)}</small></div></header>
       <div class="home-onboarding-placement"><span class="home-placement-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></span><div><span>Project penempatan</span><strong>${esc(m.project || "Belum ditentukan")}</strong></div>${m.client ? `<span class="home-placement-client">${esc(m.client)}</span>` : ""}</div>
       <div class="home-onboarding-dates"><div><span><i class="home-date-dot"></i>Join SDO</span><strong>${esc(m.joined)}</strong></div><div><span><i class="home-date-dot is-project"></i>Join Project</span><strong class="${m.startLabel ? "" : "home-date-pending"}">${esc(m.startLabel || "Belum ditentukan")}</strong></div></div>
-      ${m.projectPic ? `<p class="home-source-note">PIC project di Excel: ${esc(m.projectPic)}</p>` : ""}
+      ${m.projectPic ? `<p class="home-source-note">PIC project: ${esc(m.projectPic)}</p>` : ""}
       ${m.issues.length ? `<p class="home-source-note home-data-warning">Perlu dicek: ${m.issues.map(esc).join(" ")}</p>` : ""}
-      <div class="home-onboarding-owner"><span class="home-pic-avatar" aria-hidden="true">${esc(picInitials)}</span><label class="home-onboarding-pic" for="onboarding-pic-${esc(m.id)}"><span>PIC pendamping</span><select id="onboarding-pic-${esc(m.id)}" data-onboarding-pic="${esc(m.id)}"><option value="">Belum ditentukan</option>${ONBOARDING_PICS.map(pic => `<option value="${esc(pic)}" ${pic === m.pic ? "selected" : ""}>${esc(pic)}</option>`).join("")}</select></label></div>
+      <div class="home-onboarding-owner"><span class="home-pic-avatar" aria-hidden="true">${esc(picInitials)}</span><label class="home-onboarding-pic" for="onboarding-pic-${esc(m.id)}"><span>PIC pendamping</span>${BACKEND_MODE === "mock" ? `<select id="onboarding-pic-${esc(m.id)}" data-onboarding-pic="${esc(m.id)}"><option value="">Belum ditentukan</option>${ONBOARDING_PICS.map(pic => `<option value="${esc(pic)}" ${pic === m.pic ? "selected" : ""}>${esc(pic)}</option>`).join("")}</select>` : `<strong>${esc(m.pic || "Belum ditentukan")}</strong>`}</label></div>
       <footer><span class="home-waiting-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>${planned ? `${m.daysUntil} hari lagi` : m.waitingDays === null ? "Join SDO belum diisi" : `${m.waitingDays} hari menunggu`}</span><a href="${esc(projectHref("team", m.projectId))}">Lihat tim <span aria-hidden="true">↗</span></a></footer>
     </article>`;
   }).join("")}</div>`
@@ -54,7 +54,7 @@ export function renderDashboard(projects) {
     ["Total project", projects.length, "Project yang tercatat", "navy"],
     ["Sesuai target", healthy, "Berstatus On Track", "green"],
     ["Perlu perhatian", attention.length, "Berstatus At Risk atau Off Track", "amber"],
-    ...(pending !== null ? [["Menunggu join project", pending.length, "Mengikuti tanggal di Excel lokal", "navy", "dashboardPendingCount"]] : [])
+    ...(pending !== null ? [["Menunggu join project", pending.length, (BACKEND_MODE === "mock" ? "Mengikuti tanggal di Excel lokal" : "Mengikuti tanggal di Google Sheets"), "navy", "dashboardPendingCount"]] : [])
   ].map(([label, count, hint, color, id]) => `<div class="app-summary-card"><div class="app-summary-label"><span class="app-summary-dot app-dot-${color}"></span>${label}</div><strong${id ? ` id="${id}"` : ""}>${count}</strong><span class="app-summary-hint">${hint}</span></div>`).join("");
   renderOnboardingPreview();
 
@@ -68,7 +68,7 @@ export function renderDashboard(projects) {
   $("dashboardShortcuts").innerHTML = [
     ["billing", "Monitoring Billing Project", "Lihat timeline, rilis SIK, dan status project."],
     ["kanban", "Aktivitas Project", "Kelola tugas, tindak lanjut, dan catatan pertemuan."],
-    ...(BACKEND_MODE === "mock" ? [["team", "Rekap Tim Project", "Lihat Join SDO, Join Project, dan PIC pendamping."]] : [])
+    ["team", "Rekap Tim Project", "Lihat Join SDO, Join Project, dan PIC pendamping."]
   ].map(([view, title, desc]) => `<a href="${esc(projectHref(view))}" class="home-shortcut"><span><strong>${title}</strong><small>${desc}</small></span><span class="home-link-arrow" aria-hidden="true">→</span></a>`).join("");
 
   $("dashboardAllCount").textContent = `${projects.length} project`;

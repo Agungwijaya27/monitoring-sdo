@@ -37,6 +37,7 @@ var ROLE_PERMISSIONS = {
   logout: ["viewer", "editor", "admin"],
   ganti_password: ["viewer", "editor", "admin"],
   list: ["viewer", "editor", "admin"],
+  team_data: ["viewer", "editor", "admin"],
   board: ["viewer", "editor", "admin"],
   task_upsert: ["editor", "admin"],
   task_delete: ["editor", "admin"],   // editor hanya boleh menghapus kartu buatannya sendiri (dicek di handler)

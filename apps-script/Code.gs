@@ -90,6 +90,7 @@ function handleAction_(action, body, sess) {
       const sh = getSheet_();
       return { status: "ok", version: API_VERSION, projects: readProjects_(sh, getHeaders_(sh, false)) };
     }
+    case "team_data": return readTeamData_();
     case "board": {
       // satu panggilan untuk papan kanban: project (untuk pilihan dan nama), aktivitas, dan daftar akun aktif (PIC)
       const sh = getSheet_();
@@ -333,6 +334,62 @@ function taskDelete_(body, user) {
     throw authError_("forbidden", "Hanya pembuat aktivitas atau admin yang boleh menghapusnya.");
   }
   sh.deleteRow(rowNum);
+}
+
+// Rekap tim dibaca setelah login, dari tab yang sama untuk semua pengguna.
+// Tidak membuat tab, mengubah tanggal kosong, atau mengubah data saat membaca.
+function readTeamData_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName("Tim Project");
+  if (!sh) throw authError_("team_setup", "Tab Tim Project belum tersedia di Spreadsheet aplikasi.");
+  const headers = getHeadersFor_(sh, [], false);
+  if (headers.indexOf("name") < 0) throw authError_("team_setup", "Tab Tim Project harus memiliki kolom id dan name.");
+  const seen = {};
+  const members = readProjects_(sh, headers).map(function (r) {
+    if (seen[r.id]) throw authError_("team_setup", "Ada id anggota ganda di tab Tim Project: " + r.id);
+    seen[r.id] = true;
+    const issues = teamArray_(r.issues).filter(function (v) { return typeof v === "string"; });
+    function date(value, label) {
+      let s = String(value || "").trim();
+      if (!s) return "";
+      const local = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (local) s = local[3] + "-" + ("0" + local[2]).slice(-2) + "-" + ("0" + local[1]).slice(-2);
+      if (validDate_(s)) return s;
+      issues.push(label + " tidak valid di sumber: " + String(value).slice(0, 100));
+      return "";
+    }
+    const joined = date(r.joined, "Tanggal join SDO");
+    const start = date(r.start, "Tanggal join project");
+    const end = date(r.end, "Tanggal selesai penempatan");
+    const contractEnd = date(r.contractEnd, "Tanggal akhir kontrak");
+    if (joined && start && start < joined) issues.push("Join project sebelum join SDO; periksa tanggal sumber.");
+    return {
+      id: r.id, name: r.name || "Nama belum diisi", role: r.role || "", joined: joined,
+      projectPic: r.projectPic || "", onboardingPic: r.onboardingPic || "", contractEnd: contractEnd,
+      imported: String(r.imported).toLowerCase() !== "false",
+      onboardingPending: String(r.onboardingPending).toLowerCase() === "true",
+      sources: teamArray_(r.sources).filter(function (v) { return v && typeof v.sheet === "string" && Number(v.row) > 0; }),
+      issues: issues,
+      placements: r.projectId || r.project || r.client || start || end ? [{
+        projectId: r.projectId || "", project: r.project || "", client: r.client || "", start: start, end: end
+      }] : []
+    };
+  });
+  const projects = {};
+  const catalog = ss.getSheetByName("Daftar Project");
+  if (catalog) readProjects_(catalog, getHeadersFor_(catalog, [], false)).forEach(function (p) {
+    projects[p.id] = { id: p.id, name: p.name || p.id };
+  });
+  members.forEach(function (m) { m.placements.forEach(function (p) {
+    if (p.projectId && !projects[p.projectId]) projects[p.projectId] = { id: p.projectId, name: p.project || p.projectId };
+  }); });
+  return { status: "ok", version: API_VERSION, source: { kind: "sheets", file: "Tim Project" },
+    members: members, projects: Object.keys(projects).map(function (id) { return projects[id]; }) };
+}
+
+function teamArray_(value) {
+  try { const v = JSON.parse(value || "[]"); return Array.isArray(v) ? v : []; }
+  catch (_) { return []; }
 }
 
 function getSheet_() {

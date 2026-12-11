@@ -1,7 +1,6 @@
 // Satu pilihan project untuk seluruh halaman; URL menyimpan pilihan saat navigasi.
 import { state } from "./state.js";
 import { $, escapeHtml } from "./util.js";
-import { BACKEND_MODE } from "./config.js";
 
 export const selectedProjectId = () => state.projectScope || "";
 export const inProjectScope = id => !selectedProjectId() || id === selectedProjectId();
@@ -21,7 +20,7 @@ export function renderProjectContext() {
   $("workspaceProject").value = id;
   const tabs = [
     ["dashboard", "Ringkasan"], ["billing", "Billing"], ["kanban", "Aktivitas Project"],
-    ...(BACKEND_MODE === "mock" ? [["team", "Tim project"]] : [])
+    ["team", "Tim project"]
   ];
   const requestedView = parseProjectRoute(location.hash).view;
   const routeView = requestedView === "daily" ? "kanban" : requestedView;
